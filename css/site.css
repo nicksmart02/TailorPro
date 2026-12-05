@@ -1,0 +1,127 @@
+/* =============================================================
+   TAILORFLOW v4 — Pages publiques (accueil, aide, pages légales)
+   Se charge après style.css, dont il reprend les variables.
+   ============================================================= */
+html { scroll-behavior: smooth; }
+.site { background: #fff; font-size: 17px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+.site section { padding: 88px 0; scroll-margin-top: 70px; }
+.site h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.12; margin: 0 0 14px; text-wrap: balance; }
+.site .lead { color: var(--color-text-muted); max-width: 60ch; margin: 0 0 40px; }
+
+.site-header { position: sticky; top: 0; z-index: 50; background: var(--color-night); }
+.site-header .wrap { display: flex; align-items: center; gap: 28px; min-height: 70px; }
+.site-header img { display: block; height: 38px; width: auto; }
+.site-nav { display: flex; gap: 24px; margin-left: auto; }
+.site-nav a { color: #c9cbe8; text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+.site-nav a:hover { color: #fff; }
+.site-header-actions { display: flex; gap: 10px; }
+.site-header .btn-ghost { color: #fff; }
+.site-header .btn-ghost:hover { background: var(--color-night-2) !important; color: #fff !important; }
+
+/* Accroche */
+.hero { background: var(--color-night) url("../assets/img/motif.svg") center top / 620px; color: #fff; padding: 72px 0 0 !important; overflow: hidden; }
+.hero h1 { font-size: clamp(2.3rem, 5.4vw, 4.1rem); line-height: 1.04; letter-spacing: -0.04em; max-width: 17ch; margin: 0 0 22px; }
+.hero h1 em { font-style: normal; color: var(--color-accent); }
+.hero p { font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: #cfd1ec; max-width: 54ch; margin: 0 0 30px; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.hero .btn-secondary { background: transparent; border-color: #5458a8; color: #fff; }
+.hero .btn-secondary:hover { background: var(--color-night-2) !important; border-color: #8488d6 !important; }
+.hero-note { font-size: 0.92rem !important; margin: 16px 0 0 !important; color: #a9acd6 !important; }
+.hero-visual { position: relative; margin-top: 56px; padding-right: 9%; }
+.hero-screen { display: block; width: 100%; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 60px rgba(3, 4, 20, 0.55); }
+.hero-phone { position: absolute; right: 0; bottom: -30px; width: 21%; border-radius: 26px; border: 7px solid #0c0d26; box-shadow: 0 20px 60px rgba(3, 4, 20, 0.6); }
+
+/* Le fil de la commande */
+.thread { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); counter-reset: none; position: relative; }
+.thread::before { content: ""; position: absolute; left: 10%; right: 10%; top: 27px; border-top: 3px dashed var(--color-accent); }
+.thread li { text-align: center; padding: 0 14px; position: relative; }
+.thread .icon { box-sizing: content-box; width: 26px; height: 26px; padding: 15px; border-radius: 50%; background: var(--color-night); color: #fff; margin-bottom: 14px; }
+.thread strong { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+.thread span { color: var(--color-text-muted); font-size: 0.95rem; line-height: 1.45; display: block; }
+
+/* Fonctions : blocs alternés avec captures */
+.feature { display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; align-items: center; }
+.feature + .feature { margin-top: 96px; }
+.feature:nth-child(even) > div { order: 2; }
+.feature h3 { font-size: 1.55rem; letter-spacing: -0.02em; margin: 0 0 12px; line-height: 1.2; }
+.feature p { color: var(--color-text-muted); }
+.feature ul { list-style: none; padding: 0; margin: 18px 0 0; }
+.feature li { display: flex; gap: 12px; padding: 6px 0; align-items: flex-start; }
+.feature li .icon { color: var(--color-success); margin-top: 4px; }
+.feature img { width: 100%; border-radius: 16px; border: 1px solid var(--color-border); box-shadow: var(--shadow-md); display: block; }
+.tint { background: var(--color-bg); }
+
+.clients-band { background: var(--color-accent-soft); }
+.clients-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; }
+.clients-grid img { width: 100%; border-radius: 16px; box-shadow: var(--shadow-md); display: block; }
+.plain-list { padding-left: 20px; margin: 0; }
+.plain-list li { padding: 5px 0; }
+
+.video-frame { border-radius: 20px; overflow: hidden; background: var(--color-night); box-shadow: var(--shadow-md); }
+.video-frame video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+
+/* Tarifs */
+.pricing { display: grid; grid-template-columns: repeat(2, minmax(0, 400px)); gap: 22px; }
+.price-card { border: 2px solid var(--color-border); border-radius: 22px; padding: 34px; background: #fff; }
+.price-card-main { border-color: var(--color-primary); }
+.price-card h3 { margin: 0; font-size: 1.15rem; }
+.price { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.2; margin: 8px 0 2px; }
+.price small { font-size: 1rem; letter-spacing: 0; font-weight: 600; color: var(--color-text-muted); }
+.price-card ul { list-style: none; padding: 0; margin: 20px 0 26px; }
+.price-card li { display: flex; gap: 10px; padding: 5px 0; font-size: 0.98rem; }
+.price-card li .icon { color: var(--color-success); margin-top: 4px; }
+.price-tag { display: inline-block; background: var(--color-accent); color: #2a1a00; font-weight: 800; font-size: 0.85rem; padding: 3px 12px; border-radius: 999px; }
+
+/* Questions */
+.faq details { border-bottom: 1px solid var(--color-border); padding: 4px 0; }
+.faq summary { cursor: pointer; font-weight: 700; padding: 16px 0; font-size: 1.05rem; }
+.faq summary::marker { color: var(--color-primary); }
+.faq details p, .faq details ul, .faq details ol { color: var(--color-text-muted); max-width: 72ch; }
+.faq details > :last-child { margin-bottom: 18px; }
+
+.final { background: var(--color-night); color: #fff; }
+.final p { color: #cfd1ec; max-width: 52ch; margin-bottom: 26px; }
+.site-footer { background: var(--color-night); color: #a9acd6; border-top: 1px solid #2e3169; padding: 36px 0; font-size: 0.93rem; }
+.site-footer .wrap { display: flex; gap: 14px 28px; flex-wrap: wrap; align-items: center; }
+.site-footer img { height: 32px; width: auto; display: block; margin-right: auto; }
+.site-footer a { color: #c9cbe8; text-decoration: none; }
+.site-footer a:hover { color: #fff; text-decoration: underline; }
+
+/* Pages de texte (aide, CGU, confidentialité, mentions) */
+.prose { max-width: 800px; margin: 0 auto; padding: 56px 24px 96px; }
+.prose h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); letter-spacing: -0.03em; margin-bottom: 10px; }
+.prose h2 { font-size: 1.35rem; margin: 40px 0 10px; letter-spacing: -0.02em; }
+.prose h3 { font-size: 1.08rem; margin: 24px 0 6px; }
+.prose p, .prose li { color: #3b3f60; }
+.prose ul, .prose ol { padding-left: 22px; }
+.prose .todo { background: #fff0b8; padding: 0 5px; border-radius: 4px; }
+.prose .faq summary { padding: 12px 0; font-size: 1rem; }
+
+@media (max-width: 1000px) {
+  .site-nav { display: none; }
+  .site-header-actions { margin-left: auto; }
+  .thread { grid-template-columns: 1fr; gap: 22px; }
+  .thread::before { left: 27px; right: auto; top: 20px; bottom: 40px; border-top: none; border-left: 3px dashed var(--color-accent); }
+  .thread li { text-align: left; padding: 0 0 0 80px; min-height: 58px; }
+  .thread .icon { position: absolute; left: 0; top: 0; }
+  .feature, .clients-grid { grid-template-columns: 1fr; gap: 30px; }
+  .feature:nth-child(even) > div { order: 0; }
+  .pricing { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .site { font-size: 16px; }
+  .site section { padding: 60px 0; }
+  .wrap { padding: 0 18px; }
+  .site-header .wrap { gap: 10px; }
+  .site-header img { height: 32px; }
+  .site-header .btn { padding: 9px 12px; font-size: 0.85rem; }
+  .hero { padding-top: 44px !important; }
+  .hero-actions .btn { width: 100%; }
+  .hero-visual { padding-right: 0; margin-top: 36px; }
+  .hero-phone { width: 34%; right: 4px; bottom: -40px; border-width: 4px; border-radius: 18px; }
+  .price-card { padding: 26px 22px; }
+}
+@media (max-width: 380px) { .site-header .btn-ghost { display: none; } }
+.hero-screen, .hero-phone, .feature img, .clients-grid img { height: auto; }
+@media (min-width: 1001px) { .feature:nth-child(even) { grid-template-columns: 1.25fr 1fr; } }
