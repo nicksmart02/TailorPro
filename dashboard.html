@@ -2,13 +2,18 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tableau de bord — TailorFlow</title>
-  <meta name="theme-color" content="#234867" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tableau de bord · TailorFlow</title>
+  <meta name="description" content="TailorFlow, la gestion d&#39;atelier de couture : clients, mesures, commandes, facturation." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#17193f" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -17,74 +22,64 @@
     <main class="app-main">
       <div class="page-header">
         <div>
-          <h1>Tableau de bord</h1>
+          <h1 id="dashboard-title">Tableau de bord</h1>
           <p class="text-muted" id="dashboard-greeting">Vue d'ensemble de l'activité de l'atelier.</p>
         </div>
         <div class="page-header-actions">
-          <a class="btn btn-secondary" href="clients.html?new=1">+ Client</a>
-          <a class="btn btn-primary" href="orders.html?new=1">+ Commande</a>
+          <a class="btn btn-secondary" href="clients.html?new=1"><span data-icon="plus"></span> Client</a>
+          <a class="btn btn-primary" href="orders.html?new=1"><span data-icon="plus"></span> Commande</a>
         </div>
       </div>
 
       <div id="subscription-banner"></div>
-      <div id="setup-hint"></div>
-      <div id="link-requests" class="stack"></div>
-      <div id="remote-orders" class="stack"></div>
-      <div id="delivery-alerts"></div>
+      <div id="onboarding"></div>
+      <div id="link-requests"></div>
+      <div id="remote-orders"></div>
 
       <div class="kpi-grid">
-        <div class="card kpi-card">
-          <div class="kpi-label">Commandes en cours</div>
-          <div class="kpi-value" id="kpi-in-progress">—</div>
-        </div>
-        <div class="card kpi-card">
-          <div class="kpi-label">Commandes en retard</div>
-          <div class="kpi-value text-danger" id="kpi-late">—</div>
-        </div>
-        <div class="card kpi-card">
-          <div class="kpi-label">Facturé ce mois</div>
-          <div class="kpi-value" id="kpi-revenue">—</div>
-        </div>
-        <div class="card kpi-card">
-          <div class="kpi-label">Encaissé ce mois</div>
-          <div class="kpi-value text-success" id="kpi-cashed">—</div>
-        </div>
-        <div class="card kpi-card">
-          <div class="kpi-label">Factures à encaisser</div>
-          <div class="kpi-value text-warning" id="kpi-unpaid">—</div>
-        </div>
+        <a class="card kpi-card" href="orders.html?status=open">
+          <div class="kpi-head"><span class="kpi-label">Commandes en cours</span><span class="kpi-icon"><span data-icon="scissors"></span></span></div>
+          <div class="kpi-value" id="kpi-in-progress">…</div><div class="kpi-sub" id="kpi-in-progress-sub">&nbsp;</div>
+        </a>
+        <a class="card kpi-card" href="orders.html?status=late">
+          <div class="kpi-head"><span class="kpi-label">En retard</span><span class="kpi-icon kpi-icon-danger"><span data-icon="clock"></span></span></div>
+          <div class="kpi-value" id="kpi-late">…</div><div class="kpi-sub" id="kpi-late-sub">&nbsp;</div>
+        </a>
+        <a class="card kpi-card" href="reports.html">
+          <div class="kpi-head"><span class="kpi-label">Encaissé ce mois</span><span class="kpi-icon kpi-icon-success"><span data-icon="wallet"></span></span></div>
+          <div class="kpi-value" id="kpi-cashed">…</div><div class="kpi-sub" id="kpi-cashed-sub">&nbsp;</div>
+        </a>
+        <a class="card kpi-card" href="invoices.html?status=open">
+          <div class="kpi-head"><span class="kpi-label">Reste à encaisser</span><span class="kpi-icon kpi-icon-warning"><span data-icon="receipt"></span></span></div>
+          <div class="kpi-value" id="kpi-unpaid">…</div><div class="kpi-sub" id="kpi-unpaid-sub">&nbsp;</div>
+        </a>
       </div>
 
-      <div class="two-col-grid">
+      <div class="dashboard-grid">
+        <section class="card" aria-labelledby="chart-title">
+          <h2 class="card-title" id="chart-title">Chiffre d'affaires des 6 derniers mois</h2>
+          <div id="revenue-chart"><p class="text-muted">Chargement...</p></div>
+        </section>
+        <section class="card" aria-labelledby="agenda-title">
+          <div class="card-header-row"><h2 class="card-title" id="agenda-title">À remettre</h2><a class="link-plain text-sm" href="planning.html">Planning</a></div>
+          <div id="delivery-alerts"><p class="text-muted">Chargement...</p></div>
+        </section>
         <section class="card card-flush" aria-labelledby="recent-orders-title">
-          <div class="card-flush-header">
-            <h2 id="recent-orders-title">Dernières commandes</h2>
-            <a class="link-plain" href="orders.html">Voir tout</a>
-          </div>
+          <div class="card-flush-header"><h2 id="recent-orders-title">Dernières commandes</h2><a class="link-plain text-sm" href="orders.html">Voir tout</a></div>
           <table class="data-table">
-            <thead>
-              <tr><th>Client</th><th>Vêtement</th><th>Échéance</th><th>Statut</th></tr>
-            </thead>
+            <thead><tr><th>Client</th><th>Vêtement</th><th>Remise</th><th>Total</th><th>Statut</th></tr></thead>
             <tbody id="recent-orders-table-body"></tbody>
           </table>
         </section>
-
-        <section class="card card-flush" aria-labelledby="recent-clients-title">
-          <div class="card-flush-header">
-            <h2 id="recent-clients-title">Derniers clients</h2>
-            <a class="link-plain" href="clients.html">Voir tout</a>
-          </div>
-          <table class="data-table">
-            <thead>
-              <tr><th>Nom</th><th>Téléphone</th><th>Ajouté le</th></tr>
-            </thead>
-            <tbody id="recent-clients-table-body"></tbody>
-          </table>
+        <section class="card" aria-labelledby="recent-clients-title">
+          <div class="card-header-row"><h2 class="card-title" id="recent-clients-title">Derniers clients</h2><a class="link-plain text-sm" href="clients.html">Voir tout</a></div>
+          <div class="list" id="recent-clients"><p class="text-muted">Chargement...</p></div>
         </section>
       </div>
     </main>
   </div>
 
   <script type="module" src="js/dashboard.js"></script>
+  <script type="module" src="js/pwa.js"></script>
 </body>
 </html>

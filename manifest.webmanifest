@@ -3,12 +3,22 @@
   "short_name": "TailorFlow",
   "description": "Gestion d'atelier de couture : clients, mesures, commandes, facturation.",
   "lang": "fr",
-  "start_url": "/index.html",
+  "id": "/app.html",
+  "start_url": "/app.html",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f5f7",
-  "theme_color": "#234867",
+  "background_color": "#17193f",
+  "theme_color": "#17193f",
+  "categories": ["business", "productivity"],
   "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Nouvelle commande", "url": "/orders.html?new=1" },
+    { "name": "Nouveau client", "url": "/clients.html?new=1" },
+    { "name": "Planning", "url": "/planning.html" }
   ]
 }

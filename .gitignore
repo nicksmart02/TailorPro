@@ -1,8 +1,8 @@
 .DS_Store
 .vercel
+.env*
 node_modules/
-*.log
-.env
 .venv/
 .pgtest/
 __pycache__/
+*.pyc

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Confidentialité · TailorFlow</title>
+  <meta name="description" content="Politique de confidentialité de TailorFlow." />
+  <meta name="theme-color" content="#17193f" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/site.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+</head>
+<body class="site">
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a href="index.html" aria-label="TailorFlow, accueil"><img src="assets/img/logo-blanc.svg" alt="TailorFlow" /></a>
+      <nav class="site-nav" aria-label="Navigation du site">
+        <a href="index.html#fonctions">Fonctions</a>
+        <a href="index.html#demo">Démo</a>
+        <a href="index.html#tarifs">Tarifs</a>
+        <a href="aide.html">Aide</a>
+      </nav>
+      <div class="site-header-actions">
+        <a class="btn btn-ghost" href="login.html" data-session-link>Se connecter</a>
+        <a class="btn btn-accent" href="signup.html" data-signup-link>Essai gratuit</a>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="prose">
+    <h1>Politique de confidentialité</h1><p class='text-muted'>Version du 30 novembre 2026</p>
+    <h2>Qui est responsable ?</h2><p><span class="todo">[À compléter : éditeur, adresse, email de contact]</span>. Pour les données de ses propres clients, chaque atelier est responsable du traitement et TailorFlow agit comme sous-traitant.</p>
+    <h2>Données traitées</h2><ul><li><b>Compte</b> : nom, email, téléphone, mot de passe (stocké chiffré, jamais lisible).</li><li><b>Atelier</b> : nom, téléphone, adresse, catalogue et photos.</li><li><b>Clients de l'atelier</b> : nom, téléphone, email, adresse, notes, mesures, commandes, factures et paiements.</li><li><b>Abonnement</b> : formule, numéro Mobile Money utilisé, référence de transaction.</li><li><b>Journal</b> : opérations sensibles (commandes, paiements) et leur date.</li></ul>
+    <h2>Pourquoi ?</h2><p>Fournir le service, gérer l'abonnement, assurer la sécurité et répondre aux demandes d'assistance. Aucune donnée n'est vendue ni utilisée à des fins publicitaires.</p>
+    <h2>Qui y a accès ?</h2><ul><li>Chaque atelier n'accède qu'à ses propres données.</li><li>Un client ne voit que ses commandes, factures et mesures, si l'atelier lui a ouvert l'accès. Les notes privées de l'atelier ne lui sont jamais transmises.</li><li>Les informations publiques d'un atelier (nom, téléphone, adresse, catalogue) sont visibles des utilisateurs connectés de la marketplace.</li><li>L'administration de la plateforme voit les comptes et abonnements, pas les données métier.</li></ul>
+    <h2>Hébergement</h2><p>Base de données et photos : Supabase, région eu-west-2 (Londres, Royaume-Uni). Site : Vercel. Bibliothèques techniques : jsDelivr. Les photos du catalogue sont accessibles par leur adresse publique.</p>
+    <h2>Durée de conservation</h2><p>Pendant la vie du compte, puis 90 jours après la fin de l'abonnement, sauf obligation légale plus longue.</p>
+    <h2>Cookies</h2><p>Aucun cookie publicitaire ni outil de mesure d'audience. Seul un stockage local nécessaire à la connexion est utilisé.</p>
+    <h2>Tes droits</h2><p>Accès, rectification, suppression, opposition et export, dans les conditions de la loi togolaise n° 2019-014 du 29 octobre 2019 relative à la protection des données à caractère personnel. Écris à <span class="todo">[À compléter : email de contact]</span>. Tu peux aussi saisir l'Instance de protection des données à caractère personnel (IPDCP).</p>
+    <h2>Sécurité</h2><p>Échanges chiffrés, séparation des ateliers appliquée dans la base de données, droits d'accès minimaux, journal des opérations sensibles. En cas d'incident touchant tes données, tu en es informé dans les meilleurs délais.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <img src="assets/img/logo-blanc.svg" alt="TailorFlow" />
+      <a href="aide.html">Aide</a>
+      <a href="cgu.html">Conditions d'utilisation</a>
+      <a href="confidentialite.html">Confidentialité</a>
+      <a href="mentions-legales.html">Mentions légales</a>
+      <span id="footer-contact"></span>
+    </div>
+  </footer>
+  <script type="module" src="js/sitePage.js"></script>
+</body>
+</html>

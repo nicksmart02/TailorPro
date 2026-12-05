@@ -2,20 +2,25 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fiche client — TailorFlow</title>
-  <meta name="theme-color" content="#234867" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Fiche client · TailorFlow</title>
+  <meta name="description" content="TailorFlow, la gestion d&#39;atelier de couture : clients, mesures, commandes, facturation." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#17193f" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 </head>
 <body>
   <div class="app-shell">
     <nav class="app-nav" id="app-nav" aria-label="Navigation principale"></nav>
 
     <main class="app-main">
-      <p><a class="link-plain" href="clients.html">&larr; Retour aux clients</a></p>
+      <p><a class="back-link" href="clients.html"><span data-icon="arrowLeft"></span> Retour aux clients</a></p>
 
       <div class="page-header">
         <h1 id="client-name">—</h1>
@@ -45,7 +50,7 @@
 
       <div class="section-header">
         <h2>Fiches de mesures</h2>
-        <button class="btn btn-primary" id="new-measurement-btn" type="button">+ Nouvelle mesure</button>
+        <button class="btn btn-primary" id="new-measurement-btn" type="button"><span data-icon="plus"></span> Nouvelle mesure</button>
       </div>
       <div id="measurements-list"></div>
 
@@ -127,5 +132,6 @@
   </div>
 
   <script type="module" src="js/clientDetail.js"></script>
+  <script type="module" src="js/pwa.js"></script>
 </body>
 </html>

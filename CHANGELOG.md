@@ -1,5 +1,55 @@
 # Journal des changements
 
+## v4.0 : 30 novembre 2026
+
+### Sécurité (migration 024)
+- **Critique : fonctions internes appelables sans connexion.** Supabase accorde EXECUTE
+  directement à `anon` et `authenticated` ; les `revoke ... from public` étaient sans effet.
+  N'importe qui pouvait s'attribuer un abonnement (`extend_subscription`). Liste blanche stricte.
+- **Critique : remise d'un habit non payé** en changeant prix et statut dans la même requête.
+- Notes privées et code d'invitation lisibles par le client final via l'API.
+- Rattachement d'une fiche à n'importe quel compte par un couturier.
+- Compte désactivé gardant le droit d'écrire et d'envoyer des photos.
+- Numéro, date et libellé d'une commande à distance falsifiables ; date passée acceptée.
+- Code d'invitation plus robuste, valable 30 jours.
+- L'adresse email pouvait apparaître comme nom d'atelier public.
+- Aucune table accessible sans session ; droits TRUNCATE retirés.
+- Bibliothèques externes vérifiées par empreinte (SRI) ; email retiré de l'adresse de connexion.
+
+### Bugs corrigés
+- Listes et totaux tronqués au-delà de 1 000 lignes (rapports, factures, commandes, indicateurs).
+- Boutons inactifs tant que les données n'étaient pas chargées.
+- Fenêtres : focus différé de 50 ms, la frappe rapide partait dans le mauvais champ.
+- Paramètres : saisie écrasée puis ancienne valeur enregistrée si l'on tapait avant la fin du chargement.
+- Réponses de recherche arrivant dans le désordre.
+- Commande à 0 FCFA impossible à remettre.
+- Client activé par code : recherche d'ateliers toujours en échec (téléphone absent).
+- Demande d'accès refusée ou accès retiré : nouvelle demande impossible, sans message.
+- Même client enregistrable deux fois (« 90 11 22 33 » et « 90112233 »).
+- Recherche par numéro sans espaces sans résultat.
+- Appel impossible vers un numéro international (« + » supprimé).
+- Inscription avec un email existant : « Compte créé » affiché à tort.
+- Code erroné à l'inscription client : formulaire bloqué, compte déjà créé.
+- Commandes annulées comptées dans les montants dus et les totaux.
+- Icône d'un bouton perdue après chargement ; focus perdu à la fermeture d'une modale.
+- Description de commande non mise à jour au changement de mesure.
+- Mobile : débordement de la page Types de vêtements.
+
+### Nouveautés
+- Identité : logo, icônes, police Manrope hébergée, interface entièrement redessinée.
+- Site public : accueil, tarifs, vidéo, aide, CGU, confidentialité, mentions légales.
+- Tableau de bord : démarrage guidé, graphique sur six mois, agenda des remises.
+- Planning hebdomadaire.
+- Aperçu du reçu à l'écran, partage de l'image depuis le téléphone.
+- Journal d'activité et export complet des données.
+- Profil modifiable dans l'espace client ; réouverture d'une commande annulée.
+- Barre de navigation mobile, installation sur l'écran d'accueil, page hors connexion.
+- Boîtes de confirmation accessibles, affichage du mot de passe.
+
+### Qualité
+- 91 vérifications SQL et 46 parcours navigateur automatisés.
+- Serveur de test reproduisant Supabase (droits par défaut compris), sans compte ni internet côté données.
+
 ## v3.0 — novembre 2026
 
 ### Sécurité (corrigé dans la base de données — migration 023)

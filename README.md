@@ -1,11 +1,11 @@
-# TailorFlow — v3
+# TailorFlow v4
 
 Application SaaS de gestion d'atelier de couture : clients, mesures, commandes,
 facturation automatique, reçus PNG/PDF, rapports, abonnements Mobile Money,
 portail client et marketplace multi-ateliers.
 
-> **Vous mettez à jour l'instance en production ?** Suivez [MISE-A-JOUR-V3.md](MISE-A-JOUR-V3.md)
-> (la migration SQL 023 doit être appliquée **avant** de déployer ce code).
+> **Vous mettez à jour l'instance en production ?** Suivez [MISE-A-JOUR-V4.md](MISE-A-JOUR-V4.md)
+> (la migration SQL 024 doit être appliquée **avant** de déployer ce code).
 > Détail des changements : [CHANGELOG.md](CHANGELOG.md).
 
 ---
@@ -48,8 +48,9 @@ sensibles sont appliquées par PostgreSQL (politiques RLS, déclencheurs, foncti
 tailorflow/
 ├── *.html                  # une page par écran (voir tableau ci-dessous)
 ├── 404.html                # page introuvable (Vercel)
-├── favicon.svg, manifest.webmanifest   # icône + installation sur téléphone
-├── css/style.css           # feuille de style unique (responsive, impression)
+├── favicon.svg, manifest.webmanifest, sw.js   # icône, installation, hors connexion
+├── assets/                 # logo, icônes, police, captures, vidéo
+├── css/style.css, site.css # application, pages publiques
 ├── js/
 │   ├── config.js           # ⚙️ tarifs, codes USSD, délais d'alerte, contact support
 │   ├── supabaseClient.js   # URL + clé publique du projet Supabase
@@ -59,13 +60,16 @@ tailorflow/
 │   ├── receipt.js          # gabarit unique du reçu (PNG + PDF)
 │   └── <page>.js           # un module par page
 ├── sql/                    # migrations, à exécuter dans l'ordre (voir sql/README.md)
-├── tests/sql/run_tests.py  # 57 vérifications automatiques des règles SQL
+├── tests/sql/run_tests.py  # 91 vérifications des règles SQL
+├── tests/e2e/              # serveur local, données fictives, 46 parcours navigateur
 └── vercel.json             # URLs propres + en-têtes de sécurité (CSP, HSTS...)
 ```
 
 | Page | Rôle |
 |---|---|
-| `index.html` | Redirection selon la session et le rôle |
+| `index.html`, `aide.html`, `cgu.html`, `confidentialite.html`, `mentions-legales.html` | Site public |
+| `app.html` | Redirection selon la session et le rôle |
+| `planning.html` | Remises de la semaine |
 | `login`, `signup`, `forgot-password`, `reset-password` | Authentification |
 | `choose-role.html` | Choix couturier / client après inscription |
 | `dashboard.html` | Tableau de bord couturier |
@@ -114,13 +118,13 @@ tailorflow/
 
 ## 6. Tests
 
-- **Règles de la base** : `tests/sql/run_tests.py` déroule toutes les migrations
-  sur un PostgreSQL local, insère des données « historiques », applique 023
-  (trois fois, pour vérifier qu'elle est rejouable) puis contrôle 57 règles
-  (sécurité, abonnement, numérotation, paiements, commandes à distance...).
-  Mode d'emploi : [tests/README.md](tests/README.md).
-- **Interface** : chaque écran a été parcouru dans un navigateur (bureau et
-  mobile 375 px) avec la politique de sécurité (CSP) de `vercel.json` active.
+- **Règles de la base** : `tests/sql/run_tests.py`, 91 vérifications sur un PostgreSQL local.
+- **Interface** : `tests/e2e/test_e2e.py`, 46 parcours réels dans Chrome (bureau et mobile),
+  avec la politique de sécurité (CSP) de `vercel.json` active.
+- **Essayer sans compte** : `python -X utf8 tests/e2e/serveur_local.py --demo`, puis http://localhost:8787
+  (données fictives ; mot de passe dans `tests/e2e/donnees_demo.py`).
+
+Mode d'emploi : [tests/README.md](tests/README.md).
 
 ## 7. Limites connues
 

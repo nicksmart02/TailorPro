@@ -2,14 +2,19 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mon espace — TailorFlow</title>
-  <meta name="theme-color" content="#234867" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mon espace · TailorFlow</title>
+  <meta name="description" content="TailorFlow, la gestion d&#39;atelier de couture : clients, mesures, commandes, facturation." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#17193f" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -20,6 +25,10 @@
         <div>
           <h1 id="welcome-title">Bonjour</h1>
           <p class="text-muted">Retrouve ici tes commandes, factures et mesures chez chacun de tes couturiers.</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" id="edit-profile-btn" type="button"><span data-icon="edit"></span> Mon profil</button>
+          <a class="btn btn-primary" href="marketplace.html"><span data-icon="store"></span> Découvrir des couturiers</a>
         </div>
       </div>
 
@@ -38,7 +47,7 @@
           </form>
           <div>
             <p class="form-label">Mon numéro : <span id="profile-phone"></span></p>
-            <button class="btn btn-secondary" id="relink-btn" type="button">🔎 Rechercher les ateliers avec mon numéro</button>
+            <button class="btn btn-secondary" id="relink-btn" type="button"><span data-icon="search"></span> Rechercher avec mon numéro</button>
             <p class="field-hint" style="margin-top:6px;">L'atelier confirmera que tu es bien son client avant de te donner accès.</p>
           </div>
         </div>
@@ -48,6 +57,33 @@
     </main>
   </div>
 
+  <!-- Modale : profil du client -->
+  <div class="modal-backdrop" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="profile-modal-title">Mon profil</h2>
+        <button class="modal-close" id="close-profile-modal" type="button" aria-label="Fermer">&times;</button>
+      </div>
+      <form id="profile-form">
+        <div class="form-group">
+          <label for="profile-name">Nom complet *</label>
+          <input type="text" id="profile-name" name="full_name" required maxlength="150" autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label for="profile-phone-input">Téléphone *</label>
+          <input type="tel" id="profile-phone-input" name="phone" required maxlength="30" autocomplete="tel" />
+          <p class="field-hint">Celui que tu donnes à tes couturiers : il sert à retrouver tes ateliers.</p>
+        </div>
+        <p class="error-message" id="profile-form-error" role="alert"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancel-profile-form">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script type="module" src="js/clientPortal.js"></script>
+  <script type="module" src="js/pwa.js"></script>
 </body>
 </html>

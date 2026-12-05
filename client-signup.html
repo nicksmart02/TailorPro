@@ -2,26 +2,30 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Activer mon espace client — TailorFlow</title>
-  <meta name="description" content="TailorFlow — la gestion d'atelier de couture : clients, mesures, commandes, facturation." />
-  <meta name="theme-color" content="#234867" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Activer mon espace client · TailorFlow</title>
+  <meta name="description" content="TailorFlow, la gestion d&#39;atelier de couture : clients, mesures, commandes, facturation." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#17193f" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 </head>
 <body>
   <main class="login-page">
     <div class="login-card">
-      <div class="auth-brand"><img src="favicon.svg" alt="" width="36" height="36" /> TailorFlow</div>
+      <a class="auth-brand" href="index.html"><img src="assets/img/logo.svg" alt="TailorFlow" /></a>
       <h1>Mon espace client</h1>
       <p class="subtitle">Active ton accès avec le code reçu de ton couturier pour suivre tes commandes et tes mesures.</p>
 
       <form id="client-signup-form">
         <div class="form-group">
           <label for="invite_code">Code d'invitation</label>
-          <input type="text" id="invite_code" name="invite_code" required maxlength="12" class="input-uppercase" placeholder="Reçu de ton couturier" autocomplete="off" />
+          <input type="text" id="invite_code" name="invite_code" required maxlength="12" class="input-uppercase" placeholder="Reçu de ton couturier" autocapitalize="characters" autocomplete="off" />
         </div>
         <div class="form-group">
           <label for="full_name">Nom complet</label>
@@ -43,5 +47,7 @@
   </main>
 
   <script type="module" src="js/clientSignupPage.js"></script>
+  <script type="module" src="js/formUi.js"></script>
+  <script type="module" src="js/pwa.js"></script>
 </body>
 </html>

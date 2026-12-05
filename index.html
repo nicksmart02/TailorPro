@@ -2,23 +2,190 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TailorFlow</title>
-  <meta name="description" content="TailorFlow — la gestion d'atelier de couture : clients, mesures, commandes, facturation." />
-  <meta name="theme-color" content="#234867" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TailorFlow · Gestion d'atelier de couture : mesures, commandes, factures</title>
+  <meta name="description" content="Mesures, commandes, factures et délais de ton atelier de couture au même endroit. 14 jours d'essai gratuit, paiement TMoney ou Flooz." />
+  <meta name="theme-color" content="#17193f" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <link rel="stylesheet" href="css/site.css" />
+  <meta property="og:title" content="TailorFlow, la gestion d'atelier de couture" />
+  <meta property="og:description" content="Mesures, commandes, factures et délais de ton atelier au même endroit. 14 jours d'essai gratuit." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:image" content="assets/img/partage.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 </head>
-<body>
-  <main class="login-page">
-    <div class="login-card" aria-busy="true">
-      <div class="auth-brand"><img src="favicon.svg" alt="" width="36" height="36" /> TailorFlow</div>
-      <p class="subtitle">Chargement de ton espace...</p>
-      <noscript><p class="error-message">TailorFlow nécessite JavaScript.</p></noscript>
+<body class="site">
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a href="index.html" aria-label="TailorFlow, accueil"><img src="assets/img/logo-blanc.svg" alt="TailorFlow" /></a>
+      <nav class="site-nav" aria-label="Navigation du site">
+        <a href="index.html#fonctions">Fonctions</a>
+        <a href="index.html#demo">Démo</a>
+        <a href="index.html#tarifs">Tarifs</a>
+        <a href="aide.html">Aide</a>
+      </nav>
+      <div class="site-header-actions">
+        <a class="btn btn-ghost" href="login.html" data-session-link>Se connecter</a>
+        <a class="btn btn-accent" href="signup.html" data-signup-link>Essai gratuit</a>
+      </div>
     </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <h1>Ton atelier de couture, <em>cousu de fil d'or.</em></h1>
+        <p>TailorFlow range les mesures, les commandes, les factures et les délais de ton atelier au même endroit, sur ton téléphone comme sur ton ordinateur.</p>
+        <div class="hero-actions">
+          <a class="btn btn-accent btn-lg" href="signup.html" data-signup-link>Essayer 14 jours gratuitement</a>
+          <a class="btn btn-secondary btn-lg" href="#demo">Voir la démo</a>
+        </div>
+        <p class="hero-note">Sans carte bancaire. Paiement par TMoney ou Flooz à la fin de l'essai.</p>
+        <div class="hero-visual">
+          <img class="hero-screen" src="assets/img/ecrans/tableau-de-bord.webp" alt="Tableau de bord TailorFlow : commandes en cours, retards, encaissements du mois" width="1360" height="850" />
+          <img class="hero-phone" src="assets/img/ecrans/mobile.webp" alt="TailorFlow sur téléphone" width="390" height="844" />
+        </div>
+      </div>
+    </section>
+
+    <section id="parcours">
+      <div class="wrap">
+        <h2>De la prise de mesures à la remise, sans perdre le fil</h2>
+        <p class="lead">Chaque vêtement suit le même chemin. TailorFlow s'occupe de ce qui se perd d'habitude dans les cahiers.</p>
+        <ol class="thread">
+          <li><span data-icon="user"></span><strong>Le client</strong><span>Sa fiche, son téléphone, tes notes.</span></li>
+          <li><span data-icon="ruler"></span><strong>Les mesures</strong><span>Une fiche par vêtement, datée, jamais écrasée.</span></li>
+          <li><span data-icon="scissors"></span><strong>La commande</strong><span>Tissu, prix, acompte, date de remise.</span></li>
+          <li><span data-icon="receipt"></span><strong>La facture</strong><span>Créée toute seule, avec son reçu.</span></li>
+          <li><span data-icon="check"></span><strong>La remise</strong><span>Seulement quand tout est payé.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="tint" id="fonctions">
+      <div class="wrap">
+        <div class="feature">
+          <div>
+            <h3>Plus jamais de mesures perdues</h3>
+            <p>Crée tes propres types de vêtements, boubou, kaba, costume ou uniforme, avec les mesures que tu prends vraiment. L'historique de chaque client reste consultable pour toujours.</p>
+            <ul><li><span data-icon="check"></span><span>Champs de mesure à ta façon, en centimètres ou en pouces</span></li><li><span data-icon="check"></span><span>Nouvelle prise de mesures sans effacer l'ancienne</span></li><li><span data-icon="check"></span><span>Une commande en deux clics depuis une fiche</span></li></ul>
+          </div>
+          <img src="assets/img/ecrans/fiche-client.webp" alt="Fiche client avec ses mesures" width="1360" height="850" loading="lazy" />
+        </div>
+        <div class="feature">
+          <div>
+            <h3>Un habit non payé ne sort pas</h3>
+            <p>La facture se crée avec la commande. L'acompte et le reste à payer se calculent seuls. Tant que le solde n'est pas réglé, la commande ne peut pas passer à « Remis ».</p>
+            <ul><li><span data-icon="check"></span><span>Reçu au nom de ton atelier, en image ou en PDF</span></li><li><span data-icon="check"></span><span>Envoi au client par WhatsApp</span></li><li><span data-icon="check"></span><span>Espèces, Mobile Money, virement ou carte</span></li></ul>
+          </div>
+          <img src="assets/img/ecrans/facture.webp" alt="Facture et reçu avec le reste à payer" width="1360" height="850" loading="lazy" />
+        </div>
+        <div class="feature">
+          <div>
+            <h3>Chaque promesse de date est tenue</h3>
+            <p>Le planning montre ta semaine de remises. Les commandes proches de leur échéance et les retards remontent sur le tableau de bord dès que tu l'ouvres.</p>
+            <ul><li><span data-icon="check"></span><span>Planning hebdomadaire</span></li><li><span data-icon="check"></span><span>Alertes trois jours avant la remise</span></li><li><span data-icon="check"></span><span>Message WhatsApp prêt quand l'habit est terminé</span></li></ul>
+          </div>
+          <img src="assets/img/ecrans/planning.webp" alt="Planning hebdomadaire des remises" width="1360" height="850" loading="lazy" />
+        </div>
+        <div class="feature">
+          <div>
+            <h3>Tes chiffres, sans calculatrice</h3>
+            <p>Facturé, encaissé, reste à encaisser : sur le mois, l'année ou la période de ton choix. Et tu peux tout télécharger dans Excel quand tu veux.</p>
+            <ul><li><span data-icon="check"></span><span>Encaissements par moyen de paiement</span></li><li><span data-icon="check"></span><span>Export Excel et PDF</span></li><li><span data-icon="check"></span><span>Journal des opérations sensibles</span></li></ul>
+          </div>
+          <img src="assets/img/ecrans/rapports.webp" alt="Rapport de facturation" width="1360" height="850" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <section class="clients-band" id="clients">
+      <div class="wrap clients-grid">
+        <div>
+          <h2>Et tes clients suivent leur commande</h2>
+          <p class="lead" style="margin-bottom:20px;">Envoie un code d'invitation : ton client retrouve dans son espace gratuit ses commandes, ses reçus et ses mesures. Avec ton catalogue photo, il peut recommander à distance.</p>
+          <ul class="plain-list">
+            <li>Catalogue visible dans la marketplace TailorFlow</li>
+            <li>Commande à distance au prix que tu as fixé</li>
+            <li>Accès accordé par toi seul, retirable à tout moment</li>
+            <li>Gratuit pour tes clients</li>
+          </ul>
+        </div>
+        <img src="assets/img/ecrans/marketplace.webp" alt="Marketplace : catalogues des ateliers" width="1360" height="850" loading="lazy" />
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="wrap">
+        <h2>Le tour complet en vidéo</h2>
+        <p class="lead">Toutes les fonctions, commentées pas à pas.</p>
+        <div class="video-frame">
+          <video controls preload="none" poster="assets/video/apercu.jpg" width="1280" height="720">
+            <source src="assets/video/tailorflow-demo.mp4" type="video/mp4" />
+            <track kind="captions" src="assets/video/tailorflow-demo.vtt" srclang="fr" label="Français" />
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <section class="tint" id="tarifs">
+      <div class="wrap">
+        <h2>Un seul prix, tout compris</h2>
+        <p class="lead">Clients, commandes et photos sans limite. Tu testes 14 jours, puis tu choisis ta formule.</p>
+        <div class="pricing">
+          <div class="price-card">
+            <h3>Mensuel</h3>
+            <div class="price">10 000 FCFA <small>par mois</small></div>
+            <ul><li><span data-icon="check"></span><span>Toutes les fonctions</span></li><li><span data-icon="check"></span><span>Espace client et marketplace</span></li><li><span data-icon="check"></span><span>Mises à jour et support inclus</span></li><li><span data-icon="check"></span><span>Sans engagement</span></li></ul>
+            <a class="btn btn-secondary btn-block" href="signup.html" data-signup-link>Commencer l'essai</a>
+          </div>
+          <div class="price-card price-card-main">
+            <h3>Annuel <span class="price-tag">2 mois offerts</span></h3>
+            <div class="price">100 000 FCFA <small>par an</small></div>
+            <ul><li><span data-icon="check"></span><span>Toutes les fonctions</span></li><li><span data-icon="check"></span><span>Espace client et marketplace</span></li><li><span data-icon="check"></span><span>Mises à jour et support inclus</span></li><li><span data-icon="check"></span><span>Soit 8 333 FCFA par mois</span></li></ul>
+            <a class="btn btn-primary btn-block" href="signup.html" data-signup-link>Commencer l'essai</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="questions">
+      <div class="wrap faq">
+        <h2>Questions fréquentes</h2>
+        <details><summary>Faut-il installer quelque chose ?</summary><p>Non. TailorFlow s'ouvre dans le navigateur. Sur téléphone, tu peux l'ajouter à l'écran d'accueil et l'utiliser comme une application.</p></details>
+        <details><summary>Comment je paie mon abonnement ?</summary><p>Par TMoney ou Flooz, en appuyant sur un bouton depuis la page Abonnement. Ton paiement est vérifié, puis ton accès est prolongé. Rien n'est prélevé automatiquement.</p></details>
+        <details><summary>Que se passe-t-il si je ne renouvelle pas ?</summary><p>L'accès à l'atelier est suspendu à l'échéance. Tes données sont conservées et tu les retrouves dès que tu renouvelles.</p></details>
+        <details><summary>Qui peut voir les mesures de mes clients ?</summary><p>Toi seul, et le client concerné si tu lui as ouvert un accès. Les autres ateliers n'y ont jamais accès : la séparation est faite dans la base de données elle-même.</p></details>
+        <details><summary>Est-ce que je peux récupérer mes données ?</summary><p>Oui, à tout moment : Paramètres, puis « Exporter toutes mes données ». Tu obtiens un classeur Excel complet.</p></details>
+        <details><summary>Est-ce que ça marche sans internet ?</summary><p>Non, une connexion est nécessaire pour que tes données soient toujours à jour sur tous tes appareils.</p></details>
+      </div>
+    </section>
+
+    <section class="final">
+      <div class="wrap">
+        <h2>Ouvre ton atelier TailorFlow aujourd'hui</h2>
+        <p>Un compte se crée en une minute. Les types de vêtements courants sont déjà prêts.</p>
+        <a class="btn btn-accent btn-lg" href="signup.html" data-signup-link>Essayer 14 jours gratuitement</a>
+      </div>
+    </section>
   </main>
-  <script type="module" src="js/indexPage.js"></script>
+  <footer class="site-footer">
+    <div class="wrap">
+      <img src="assets/img/logo-blanc.svg" alt="TailorFlow" />
+      <a href="aide.html">Aide</a>
+      <a href="cgu.html">Conditions d'utilisation</a>
+      <a href="confidentialite.html">Confidentialité</a>
+      <a href="mentions-legales.html">Mentions légales</a>
+      <span id="footer-contact"></span>
+    </div>
+  </footer>
+  <script type="module" src="js/sitePage.js"></script>
 </body>
 </html>

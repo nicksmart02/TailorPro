@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Planning · TailorFlow</title>
+  <meta name="description" content="TailorFlow, la gestion d&#39;atelier de couture : clients, mesures, commandes, facturation." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#17193f" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="app-nav" id="app-nav" aria-label="Navigation principale"></nav>
+
+    <main class="app-main">
+      <div class="page-header">
+        <div>
+          <h1>Planning des remises</h1>
+          <p class="text-muted" id="week-label"></p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" id="prev-week" type="button">Semaine précédente</button>
+          <button class="btn btn-secondary" id="this-week" type="button">Aujourd'hui</button>
+          <button class="btn btn-secondary" id="next-week" type="button">Semaine suivante</button>
+        </div>
+      </div>
+      <div id="late-orders"></div>
+      <div class="planning-grid" id="planning-grid"><p class="text-muted">Chargement...</p></div>
+    </main>
+  </div>
+
+  <script type="module" src="js/planning.js"></script>
+  <script type="module" src="js/pwa.js"></script>
+</body>
+</html>

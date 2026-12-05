@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Aide · TailorFlow</title>
+  <meta name="description" content="Guides pas à pas et réponses aux questions sur TailorFlow." />
+  <meta name="theme-color" content="#17193f" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/site.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+</head>
+<body class="site">
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a href="index.html" aria-label="TailorFlow, accueil"><img src="assets/img/logo-blanc.svg" alt="TailorFlow" /></a>
+      <nav class="site-nav" aria-label="Navigation du site">
+        <a href="index.html#fonctions">Fonctions</a>
+        <a href="index.html#demo">Démo</a>
+        <a href="index.html#tarifs">Tarifs</a>
+        <a href="aide.html">Aide</a>
+      </nav>
+      <div class="site-header-actions">
+        <a class="btn btn-ghost" href="login.html" data-session-link>Se connecter</a>
+        <a class="btn btn-accent" href="signup.html" data-signup-link>Essai gratuit</a>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="prose">
+    <h1>Aide</h1>
+    <p>Les réponses aux questions les plus courantes. <a class="link-plain" href="index.html#demo">Voir la vidéo de démonstration</a></p>
+    <h2 id="demarrer">Bien démarrer</h2><div class="faq"><details><summary>Créer mon atelier</summary><ol><li>Crée un compte, puis choisis « Je suis couturier ».</li><li>Dans <b>Paramètres</b>, indique le nom, le téléphone et l'adresse de ton atelier : ils figurent sur tes reçus.</li><li>Suis la liste « Bien démarrer » du tableau de bord.</li></ol></details><details><summary>Installer TailorFlow sur mon téléphone</summary><p><b>Android (Chrome)</b> : menu ⋮, puis « Ajouter à l'écran d'accueil ». <b>iPhone (Safari)</b> : bouton Partager, puis « Sur l'écran d'accueil ».</p></details><details><summary>Adapter les types de vêtements</summary><p>Page <b>Types de vêtements</b> : ajoute un type, choisis ses champs de mesure et leur unité. Modifier un libellé ne touche pas aux mesures déjà prises.</p></details></div>
+    <h2 id="atelier">Clients, mesures et commandes</h2><div class="faq"><details><summary>Enregistrer un client et ses mesures</summary><ol><li>Clients, « Nouveau client » : nom et téléphone suffisent.</li><li>Sur sa fiche, « Nouvelle mesure », choisis le vêtement et saisis les valeurs.</li><li>Chaque nouvelle prise crée une version : l'ancienne reste consultable.</li></ol></details><details><summary>Créer une commande</summary><ol><li>Bouton « Commande ».</li><li>Cherche le client, choisis sa fiche de mesure.</li><li>Indique prix, date de remise et acompte (0 si rien n'est versé).</li></ol><p>La facture est créée automatiquement et le reçu se télécharge si la case est cochée.</p></details><details><summary>« Facture non réglée » s'affiche</summary><p>Une commande ne passe à « Remis » que si elle est entièrement payée. Utilise « Encaisser le solde », puis réessaie.</p></details><details><summary>Annuler ou rouvrir une commande</summary><p>« Annuler la commande » la retire des montants dus. Si un acompte avait été versé, supprime le paiement depuis la facture au moment du remboursement. Une commande annulée peut être rouverte.</p></details><details><summary>Voir ma semaine</summary><p>La page <b>Planning</b> affiche les remises jour par jour et rappelle les retards.</p></details></div>
+    <h2 id="factures">Factures, reçus et rapports</h2><div class="faq"><details><summary>Enregistrer un paiement</summary><p>Ouvre la facture, « Enregistrer un paiement ». « Tout le solde » remplit le montant restant. Un paiement saisi par erreur peut être supprimé tant que la commande n'est pas remise.</p></details><details><summary>Envoyer le reçu au client</summary><p>Depuis la facture : PNG pour télécharger l'image, PDF pour imprimer, Partager (sur téléphone) pour l'envoyer directement, ou WhatsApp pour un message récapitulatif.</p></details><details><summary>Exporter ma comptabilité</summary><p><b>Rapports</b> : choisis la période, puis Excel ou PDF. Pour une copie complète de ton atelier, utilise <b>Paramètres</b>, « Exporter toutes mes données ».</p></details></div>
+    <h2 id="vitrine">Catalogue et espace client</h2><div class="faq"><details><summary>Publier mon catalogue</summary><p><b>Mon catalogue</b>, « Nouvel article » : photo, nom, prix. Décoche « Visible » pour masquer un article sans le supprimer.</p></details><details><summary>Donner un accès à un client</summary><p>Sur sa fiche, « Générer un accès », puis envoie le lien par WhatsApp. Le code est valable 30 jours et une seule fois.</p></details><details><summary>Une demande d'accès apparaît sur mon tableau de bord</summary><p>Une personne a créé un compte avec un numéro enregistré chez toi. Valide seulement si tu reconnais ton client : il verra ses mesures et ses factures.</p></details></div>
+    <h2 id="abonnement">Abonnement</h2><div class="faq"><details><summary>Payer mon abonnement</summary><ol><li>Page <b>Abonnement</b>, choisis Mensuel ou Annuel.</li><li>Appuie sur TMoney ou Flooz depuis ton téléphone et valide avec ton code secret.</li><li>Reviens sur la page et envoie ta demande avec le numéro utilisé.</li></ol><p>L'activation intervient après vérification, sous 24 à 48 heures ouvrées.</p></details><details><summary>Mon accès est suspendu</summary><p>L'essai ou l'abonnement est arrivé à échéance. Tes données sont conservées : choisis une formule sur la page Abonnement pour retrouver l'accès.</p></details></div>
+    <h2 id="clients">Je suis client d'un atelier</h2><div class="faq"><details><summary>Ajouter mon couturier</summary><p>Saisis le code d'invitation qu'il t'a donné dans « Mon espace ». Sans code, utilise « Rechercher avec mon numéro » : l'atelier devra confirmer que tu es son client.</p></details><details><summary>Commander à distance</summary><p>Dans « Découvrir des couturiers », les ateliers où tu es client affichent un bouton « Commander ». Choisis la fiche de mesure, la quantité et la date souhaitée. L'atelier te recontacte si besoin.</p></details><details><summary>Modifier mon nom ou mon numéro</summary><p>Bouton « Mon profil », en haut de ton espace.</p></details></div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <img src="assets/img/logo-blanc.svg" alt="TailorFlow" />
+      <a href="aide.html">Aide</a>
+      <a href="cgu.html">Conditions d'utilisation</a>
+      <a href="confidentialite.html">Confidentialité</a>
+      <a href="mentions-legales.html">Mentions légales</a>
+      <span id="footer-contact"></span>
+    </div>
+  </footer>
+  <script type="module" src="js/sitePage.js"></script>
+</body>
+</html>

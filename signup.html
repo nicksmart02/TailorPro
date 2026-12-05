@@ -2,19 +2,23 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Créer un compte — TailorFlow</title>
-  <meta name="description" content="TailorFlow — la gestion d'atelier de couture : clients, mesures, commandes, facturation." />
-  <meta name="theme-color" content="#234867" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Créer un compte · TailorFlow</title>
+  <meta name="description" content="TailorFlow, la gestion d&#39;atelier de couture : clients, mesures, commandes, facturation." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#17193f" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 </head>
 <body>
   <main class="login-page">
     <div class="login-card">
-      <div class="auth-brand"><img src="favicon.svg" alt="" width="36" height="36" /> TailorFlow</div>
+      <a class="auth-brand" href="index.html"><img src="assets/img/logo.svg" alt="TailorFlow" /></a>
       <h1>Créer un compte</h1>
       <p class="subtitle">Après l'inscription, tu choisiras si tu es couturier (14 jours d'essai gratuit) ou client.</p>
 
@@ -35,6 +39,10 @@
           <label for="password_confirm">Confirmer le mot de passe</label>
           <input type="password" id="password_confirm" name="password_confirm" required minlength="8" autocomplete="new-password" />
         </div>
+        <label class="checkbox-label">
+          <input type="checkbox" name="accept_terms" />
+          <span>J'accepte les <a class="link-plain" href="cgu.html" target="_blank">conditions d'utilisation</a> et la <a class="link-plain" href="confidentialite.html" target="_blank">politique de confidentialité</a>.</span>
+        </label>
         <button type="submit" id="submit-btn" class="btn btn-primary btn-block">Créer mon compte</button>
         <p class="error-message" id="error-message" role="alert"></p>
       </form>
@@ -43,5 +51,7 @@
   </main>
 
   <script type="module" src="js/signupPage.js"></script>
+  <script type="module" src="js/formUi.js"></script>
+  <script type="module" src="js/pwa.js"></script>
 </body>
 </html>
