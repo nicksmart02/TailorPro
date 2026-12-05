@@ -1,0 +1,340 @@
+WEBVTT
+
+00:00:00.700 --> 00:00:05.149
+Bienvenue dans TailorFlow, l'application qui gère ton atelier de couture, de
+
+00:00:05.149 --> 00:00:09.540
+la prise de mesures jusqu'à la remise de l'habit. Faisons le tour ensemble.
+
+00:00:12.239 --> 00:00:16.723
+Tout commence sur la page d'accueil. Elle présente le parcours d'une commande,
+
+00:00:16.723 --> 00:00:18.333
+les fonctions et les tarifs.
+
+00:00:18.880 --> 00:00:23.334
+Clique sur Essai gratuit, puis remplis ton nom, ton email et un mot de passe.
+
+00:00:23.334 --> 00:00:25.474
+Aucune carte bancaire n'est demandée.
+
+00:00:26.040 --> 00:00:31.047
+TailorFlow te demande ensuite qui tu es. Un couturier gère son atelier. Un
+
+00:00:31.047 --> 00:00:33.753
+client suit ses commandes, gratuitement.
+
+00:00:34.279 --> 00:00:38.277
+Ton essai de quatorze jours démarre aussitôt. La liste « Bien démarrer » te
+
+00:00:38.277 --> 00:00:42.222
+guide étape par étape, et les types de vêtements courants sont déjà prêts.
+
+00:00:42.760 --> 00:00:47.733
+Première étape : présenter ton atelier. Son nom, son téléphone et son adresse
+
+00:00:47.733 --> 00:00:49.477
+apparaîtront sur tes reçus.
+
+00:00:51.879 --> 00:00:56.243
+Voici un atelier déjà en activité, avec des données fictives. En haut, les
+
+00:00:56.243 --> 00:01:00.784
+demandes à traiter et les chiffres clés : commandes en cours, retards, argent
+
+00:01:00.784 --> 00:01:03.024
+encaissé ce mois et reste à encaisser.
+
+00:01:03.559 --> 00:01:07.676
+Le graphique compare, mois par mois, ce que tu as facturé et ce que tu as
+
+00:01:07.676 --> 00:01:08.804
+réellement encaissé.
+
+00:01:09.320 --> 00:01:13.866
+À droite, les habits à remettre. Les retards sont en rouge et ceux du jour en
+
+00:01:13.866 --> 00:01:16.169
+orange : aucune promesse n'est oubliée.
+
+00:01:18.560 --> 00:01:23.238
+Dans Clients, tu retrouves tout le monde. La recherche fonctionne par nom ou
+
+00:01:23.238 --> 00:01:25.455
+par numéro, même saisi sans espaces.
+
+00:01:26.000 --> 00:01:30.484
+Pour ajouter un client, son nom et son téléphone suffisent. Tu peux noter ses
+
+00:01:30.484 --> 00:01:32.814
+préférences : ces notes restent privées.
+
+00:01:33.480 --> 00:01:37.820
+Sa fiche s'ouvre. Appuie sur Nouvelle mesure et choisis le vêtement : les bons
+
+00:01:37.820 --> 00:01:39.767
+champs s'affichent automatiquement.
+
+00:01:40.280 --> 00:01:45.072
+La fiche est datée et numérotée. À la prochaine prise de mesures, l'ancienne
+
+00:01:45.072 --> 00:01:46.712
+version reste consultable.
+
+00:01:49.120 --> 00:01:53.060
+Depuis la fiche de mesures, « Commander avec cette mesure » ouvre une commande
+
+00:01:53.060 --> 00:01:55.232
+déjà remplie avec le client et ses mesures.
+
+00:01:55.760 --> 00:02:00.700
+Précise le tissu, la quantité, le prix, la date de remise, et l'acompte versé.
+
+00:02:00.700 --> 00:02:04.248
+Le total et le reste à payer se calculent immédiatement.
+
+00:02:04.760 --> 00:02:09.087
+Un clic, et tout est créé : la commande, et sa facture numérotée, avec
+
+00:02:09.087 --> 00:02:10.509
+l'acompte déjà reporté.
+
+00:02:12.920 --> 00:02:17.429
+La facture affiche le total, le montant payé et le reste à payer, avec le reçu
+
+00:02:17.429 --> 00:02:19.974
+à remettre au client, au nom de ton atelier.
+
+00:02:20.520 --> 00:02:25.479
+Tu peux le télécharger en image, l'imprimer en PDF, le partager, ou envoyer un
+
+00:02:25.479 --> 00:02:27.196
+récapitulatif par WhatsApp.
+
+00:02:29.600 --> 00:02:34.761
+Revenons à la commande. Elle avance étape par étape : en attente, en cours,
+
+00:02:34.761 --> 00:02:35.930
+prêt, puis remis.
+
+00:02:36.480 --> 00:02:40.462
+Quand l'habit est prêt, « Prévenir le client » prépare le message WhatsApp,
+
+00:02:40.462 --> 00:02:41.631
+avec le reste à payer.
+
+00:02:42.160 --> 00:02:46.593
+Et si tu essaies de remettre un habit qui n'est pas soldé, TailorFlow refuse :
+
+00:02:46.593 --> 00:02:50.515
+facture non réglée. Cette règle est vérifiée dans la base de données,
+
+00:02:50.515 --> 00:02:52.107
+impossible de la contourner.
+
+00:02:52.640 --> 00:02:56.938
+Encaisse le solde : « Tout le solde » remplit le montant. Le reçu passe à «
+
+00:02:56.938 --> 00:02:58.142
+Payé intégralement ».
+
+00:02:58.680 --> 00:03:01.916
+La remise est maintenant acceptée, et la commande est verrouillée.
+
+00:03:04.320 --> 00:03:08.775
+Le planning affiche tes remises jour par jour, et rappelle les retards. Une
+
+00:03:08.775 --> 00:03:10.616
+couleur par étape d'avancement.
+
+00:03:11.160 --> 00:03:15.547
+Dans Facturation, filtre les factures à encaisser pour savoir précisément qui
+
+00:03:15.547 --> 00:03:16.458
+te doit combien.
+
+00:03:17.000 --> 00:03:21.343
+Les rapports résument la période de ton choix, avec les encaissements par
+
+00:03:21.343 --> 00:03:25.568
+moyen de paiement. Exporte-les en Excel ou en PDF pour ta comptabilité.
+
+00:03:27.960 --> 00:03:32.390
+Tu crées tes propres types de vêtements. Par exemple un kaba, avec les mesures
+
+00:03:32.390 --> 00:03:35.344
+que tu prends vraiment, en centimètres ou en pouces.
+
+00:03:37.760 --> 00:03:41.777
+Ton catalogue présente tes modèles avec leur photo et leur prix. Les grandes
+
+00:03:41.777 --> 00:03:45.213
+photos sont réduites automatiquement pour économiser les données.
+
+00:03:45.760 --> 00:03:49.448
+Les articles visibles apparaissent dans la place de marché, où les clients
+
+00:03:49.448 --> 00:03:51.243
+découvrent tous les ateliers actifs.
+
+00:03:53.640 --> 00:03:58.054
+Pour inviter un client, ouvre sa fiche et génère un accès. Tu lui envoies le
+
+00:03:58.054 --> 00:04:01.887
+code par WhatsApp : il est à usage unique et valable trente jours.
+
+00:04:02.400 --> 00:04:06.815
+Sur son téléphone, le client ouvre le lien. Le code est déjà rempli : il
+
+00:04:06.815 --> 00:04:09.636
+indique son nom, son email et un mot de passe.
+
+00:04:10.160 --> 00:04:14.110
+Son espace s'ouvre aussitôt, avec le nom de ton atelier et les boutons pour
+
+00:04:14.110 --> 00:04:15.269
+t'appeler ou t'écrire.
+
+00:04:15.800 --> 00:04:20.928
+Voici ses commandes. Pour chacune, il lit l'article, la date de remise prévue,
+
+00:04:20.928 --> 00:04:25.727
+le montant, et surtout le statut : ici, sa chemise brodée est en attente.
+
+00:04:26.240 --> 00:04:30.041
+Ses anciennes commandes restent visibles, avec la date à laquelle elles ont
+
+00:04:30.041 --> 00:04:30.649
+été remises.
+
+00:04:31.160 --> 00:04:35.942
+Plus bas, ses factures : le total, ce qu'il a déjà payé, et le reste à payer.
+
+00:04:36.480 --> 00:04:40.985
+Avec le bouton Reçu, il télécharge lui-même son reçu, au nom de ton atelier,
+
+00:04:40.985 --> 00:04:42.289
+sans rien te demander.
+
+00:04:42.800 --> 00:04:47.526
+Il consulte aussi ses fiches de mesures. En revanche, tes notes privées ne lui
+
+00:04:47.526 --> 00:04:48.920
+sont jamais transmises.
+
+00:04:51.320 --> 00:04:55.624
+Pour commander, il parcourt les catalogues. Le bouton Commander n'apparaît que
+
+00:04:55.624 --> 00:04:57.831
+chez les ateliers où il est déjà client.
+
+00:04:58.360 --> 00:05:03.060
+Il choisit sa fiche de mesures et la date souhaitée. Le prix est celui que tu
+
+00:05:03.060 --> 00:05:05.258
+as fixé, il ne peut pas le modifier.
+
+00:05:05.800 --> 00:05:09.859
+Sa commande est envoyée, et elle apparaît tout de suite dans ses commandes, en
+
+00:05:09.859 --> 00:05:10.275
+attente.
+
+00:05:10.840 --> 00:05:15.502
+De ton côté, elle arrive sur ton tableau de bord. Tu l'ouvres, et tu commences
+
+00:05:15.502 --> 00:05:18.073
+la confection : la commande passe en cours.
+
+00:05:18.600 --> 00:05:22.986
+Quand le client rouvre son espace, il voit le nouveau statut : en cours. Il
+
+00:05:22.986 --> 00:05:26.086
+n'a plus besoin de t'appeler pour savoir où tu en es.
+
+00:05:28.480 --> 00:05:32.611
+Un client a souvent plusieurs couturiers. Il ajoute le code donné par un
+
+00:05:32.611 --> 00:05:34.734
+deuxième atelier dans ce même espace.
+
+00:05:35.280 --> 00:05:39.816
+Ses deux ateliers s'affichent l'un sous l'autre, chacun avec ses commandes,
+
+00:05:39.816 --> 00:05:44.110
+ses factures et ses mesures. Ici, un costume en cours chez Maison Kéta.
+
+00:05:46.520 --> 00:05:51.240
+Un client peut aussi s'inscrire tout seul. Il crée son compte, puis choisit «
+
+00:05:51.240 --> 00:05:52.283
+Je suis client ».
+
+00:05:52.960 --> 00:05:57.510
+Il indique le numéro qu'il donne à ses couturiers. TailorFlow recherche alors,
+
+00:05:57.510 --> 00:06:01.186
+dans tous les ateliers, les fiches enregistrées avec ce numéro.
+
+00:06:01.720 --> 00:06:05.502
+Une demande part vers chaque atelier concerné. Tant qu'elle n'est pas
+
+00:06:05.502 --> 00:06:09.778
+confirmée, il ne voit aucune donnée : impossible de consulter les mesures d'un
+
+00:06:09.778 --> 00:06:10.217
+inconnu.
+
+00:06:10.760 --> 00:06:15.420
+Toi, tu reçois la demande sur ton tableau de bord. Tu la valides uniquement si
+
+00:06:15.420 --> 00:06:16.854
+tu reconnais ton client.
+
+00:06:17.400 --> 00:06:20.262
+Et toutes ses commandes chez toi apparaissent dans son espace.
+
+00:06:22.680 --> 00:06:26.710
+À la fin de l'essai, choisis ta formule : dix mille francs par mois, ou cent
+
+00:06:26.710 --> 00:06:29.044
+mille francs par an, soit deux mois offerts.
+
+00:06:29.560 --> 00:06:34.125
+Appuie sur TMoney ou Flooz : ton téléphone s'ouvre sur l'appel, avec le code
+
+00:06:34.125 --> 00:06:38.690
+et le bon montant déjà remplis. Appelle, entre ton code secret, puis reviens
+
+00:06:38.690 --> 00:06:41.213
+envoyer ta demande avec le numéro utilisé.
+
+00:06:43.640 --> 00:06:48.051
+Dans Paramètres, le journal d'activité garde la trace des opérations sensibles
+
+00:06:48.051 --> 00:06:51.444
+: paiements, suppressions, changements de prix et de statut.
+
+00:06:51.960 --> 00:06:56.118
+Et tes données t'appartiennent : un bouton les exporte toutes dans un classeur
+
+00:06:56.118 --> 00:06:56.438
+Excel.
+
+00:06:56.960 --> 00:07:01.416
+Enfin, le propriétaire de la plateforme dispose d'un espace d'administration :
+
+00:07:01.416 --> 00:07:05.073
+statistiques, comptes, et validation des paiements Mobile Money.
+
+00:07:07.480 --> 00:07:11.704
+Toute l'application s'adapte au téléphone, avec une barre de navigation sous
+
+00:07:11.704 --> 00:07:16.040
+le pouce. Ajoute-la à l'écran d'accueil et elle s'ouvre comme une application.
+
+00:07:17.140 --> 00:07:21.714
+Mesures, commandes, factures, délais : tout est au même endroit. Essaie
+
+00:07:21.714 --> 00:07:24.742
+TailorFlow gratuitement pendant quatorze jours.
