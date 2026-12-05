@@ -2,6 +2,7 @@
 // TAILORFLOW — Utilitaires partagés
 // =============================================================
 import { CURRENCY, DEFAULT_COUNTRY_CODE } from "./config.js";
+import { icon } from "./icons.js";
 
 // ---------------------------------------------------------------
 // Formatage
@@ -32,6 +33,11 @@ export function formatDateTime(isoString) {
 export function todayISO(offsetDays = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
+  return dateToISO(d);
+}
+
+/** Date locale → AAAA-MM-JJ. */
+export function dateToISO(d) {
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -92,7 +98,8 @@ export function phoneDigits(phone) {
 /** Lien tel: cliquable (ou null si numéro vide). */
 export function telHref(phone) {
   const digits = phoneDigits(phone);
-  return digits ? `tel:${digits}` : null;
+  // Le « + » international est conservé : sans lui, le numéro n'est pas composable.
+  return digits ? `tel:${String(phone).trim().startsWith("+") ? "+" : ""}${digits}` : null;
 }
 
 /** Lien WhatsApp (wa.me) avec message pré-rempli, indicatif ajouté si absent. */
@@ -103,6 +110,35 @@ export function whatsappHref(phone, message = "") {
   if (digits.length <= 9) digits = DEFAULT_COUNTRY_CODE + digits;
   const text = message ? `?text=${encodeURIComponent(message)}` : "";
   return `https://wa.me/${digits}${text}`;
+}
+
+/**
+ * Filtre PostgREST de recherche d'un client par nom ou téléphone.
+ * Le numéro est aussi comparé sans espaces ni indicatif (« 90112233 » trouve « 90 11 22 33 »).
+ */
+export function clientSearchFilter(term) {
+  const parts = [`full_name.ilike.%${term}%`, `phone.ilike.%${term}%`];
+  let digits = phoneDigits(term);
+  if (digits.length >= 11 && digits.startsWith("22")) digits = digits.slice(3);
+  if (digits.length >= 3) parts.push(`phone_normalized.ilike.%${digits}%`);
+  return parts.join(",");
+}
+
+/**
+ * Charge toutes les lignes d'une requête, page par page (l'API limite chaque
+ * réponse à 1000 lignes : sans cela, listes et totaux sont tronqués en silence).
+ * @param {() => object} makeQuery - construit la requête supabase-js (avec un tri stable)
+ */
+export async function fetchAll(makeQuery, max = 20000) {
+  const PAGE = 1000;
+  const rows = [];
+  for (let from = 0; from < max; from += PAGE) {
+    const { data, error } = await makeQuery().range(from, from + PAGE - 1);
+    if (error) return { data: null, error };
+    rows.push(...data);
+    if (data.length < PAGE) break;
+  }
+  return { data: rows, error: null };
 }
 
 // ---------------------------------------------------------------
@@ -124,8 +160,12 @@ const DB_ERROR_MESSAGES = {
   DEMANDE_DEJA_EN_ATTENTE: "Tu as déjà une demande de paiement en attente de validation.",
   DEMANDE_INTROUVABLE: "Cette demande a déjà été traitée.",
   FICHE_DEJA_LIEE: "Cette fiche client est déjà liée à un autre compte.",
-  CODE_INVALIDE: "Code d'invitation invalide ou déjà utilisé.",
+  CODE_INVALIDE: "Code d'invitation invalide, expiré ou déjà utilisé.",
   COMPTE_COUTURIER: "Ce compte est un compte couturier : utilise une autre adresse email pour ton espace client.",
+  TELEPHONE_EXISTANT: "Tu as déjà un client avec ce numéro de téléphone.",
+  DATE_INVALIDE: "La date de remise ne peut pas être dans le passé.",
+  COMPTE_INTROUVABLE: "Compte introuvable ou désactivé.",
+  FACTURE_INTROUVABLE: "Facture introuvable.",
   TELEPHONE_INVALIDE: "Numéro de téléphone invalide (8 chiffres minimum).",
   ROLE_DEJA_ATTRIBUE: "Ton espace est déjà configuré.",
   MODIFICATION_INTERDITE: "Cette modification n'est pas autorisée.",
@@ -249,12 +289,16 @@ export function measurementRows(m, garmentTypes = []) {
   });
 }
 
-/** HTML <dt>/<dd> d'une fiche de mesure (à placer dans un <dl class="kv-list">). */
+function formatNumber(v) {
+  return typeof v === "number" ? v.toLocaleString("fr-FR") : v;
+}
+
+/** HTML d'une fiche de mesure (à placer dans un <dl class="measure-grid">). */
 export function measurementKvHtml(m, garmentTypes = []) {
   const rows = measurementRows(m, garmentTypes);
-  if (!rows.length) return `<dt>Mesures</dt><dd>—</dd>`;
+  if (!rows.length) return `<div><dt>Mesures</dt><dd>—</dd></div>`;
   return rows
-    .map((r) => `<dt>${escapeHtml(r.label)}</dt><dd>${escapeHtml(r.value)}${r.unit ? " " + escapeHtml(r.unit) : ""}</dd>`)
+    .map((r) => `<div><dt>${escapeHtml(r.label)}</dt><dd>${escapeHtml(formatNumber(r.value))} <small>${escapeHtml(r.unit || "")}</small></dd></div>`)
     .join("");
 }
 
@@ -275,7 +319,8 @@ export function showToast(message, type = "info") {
   }
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
-  toast.textContent = message;
+  toast.innerHTML = `${icon(type === "success" ? "check" : type === "error" ? "alert" : "info")}<span></span>`;
+  toast.querySelector("span").textContent = message;
   container.appendChild(toast);
   setTimeout(() => toast.remove(), type === "error" ? 6000 : 4000);
 }
@@ -284,12 +329,16 @@ export function showToast(message, type = "info") {
 export function setButtonLoading(button, loading, loadingLabel = "Enregistrement...") {
   if (!button) return;
   if (loading) {
-    button.dataset.originalLabel = button.dataset.originalLabel || button.textContent;
+    // innerHTML (et non textContent) : l'icône du bouton est restaurée ensuite.
+    if (button.dataset.originalHtml === undefined) button.dataset.originalHtml = button.innerHTML;
     button.textContent = loadingLabel;
     button.disabled = true;
+    button.setAttribute("aria-busy", "true");
   } else {
-    button.textContent = button.dataset.originalLabel || button.textContent;
+    if (button.dataset.originalHtml !== undefined) button.innerHTML = button.dataset.originalHtml;
+    delete button.dataset.originalHtml;
     button.disabled = false;
+    button.removeAttribute("aria-busy");
   }
 }
 
@@ -312,12 +361,74 @@ export function bindClickableRows(container) {
   });
 }
 
+/** Initiales d'un nom (2 lettres max). */
+export function initials(name) {
+  const parts = String(name || "?").trim().split(/\s+/);
+  return ((parts[0]?.[0] || "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+
+/** Pastille d'initiales + nom, avec une seconde ligne facultative. */
+export function nameCell(name, sub = "") {
+  const hue = [...String(name || "")].reduce((s, c) => s + c.charCodeAt(0), 0) % 5;
+  return `<span class="name-cell"><span class="avatar avatar-${hue}" aria-hidden="true">${escapeHtml(initials(name))}</span><span><strong>${escapeHtml(name)}</strong>${
+    sub ? `<br><span class="text-muted text-sm">${escapeHtml(sub)}</span>` : ""
+  }</span></span>`;
+}
+
+/** Vignette « jour / mois » d'une date de remise. */
+export function agendaDateHtml(iso) {
+  const d = new Date(iso + "T00:00:00");
+  const today = todayISO();
+  const cls = iso < today ? "is-late" : iso === today ? "is-today" : "";
+  return `<div class="agenda-date ${cls}">${d.getDate()}<small>${d.toLocaleDateString("fr-FR", { month: "short" })}</small></div>`;
+}
+
+/**
+ * Boîte de confirmation accessible (remplace window.confirm).
+ * @returns {Promise<boolean>}
+ */
+export function confirmDialog(message, { title = "Confirmer", confirmLabel = "Confirmer", cancelLabel = "Annuler", danger = false } = {}) {
+  return new Promise((resolve) => {
+    const el = document.createElement("div");
+    el.className = "modal-backdrop";
+    el.id = `confirm-${Date.now()}`;
+    el.setAttribute("role", "alertdialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-label", title);
+    el.innerHTML = `
+      <div class="modal-box modal-confirm">
+        <h2>${escapeHtml(title)}</h2>
+        <p class="confirm-text">${escapeHtml(message)}</p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-answer="no">${escapeHtml(cancelLabel)}</button>
+          <button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"}" data-answer="yes">${escapeHtml(confirmLabel)}</button>
+        </div>
+      </div>`;
+    let answer = false;
+    el.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-answer]");
+      if (!btn) return;
+      answer = btn.dataset.answer === "yes";
+      closeModal(el.id);
+    });
+    el.addEventListener("modal:closed", () => {
+      el.remove();
+      resolve(answer);
+    });
+    document.body.appendChild(el);
+    openModal(el.id);
+    el.querySelector(danger ? '[data-answer="no"]' : '[data-answer="yes"]').focus();
+  });
+}
+
 let modalKeyboardBound = false;
+const focusBeforeModal = new Map();
 
 /** Ouvre une modale (élément #id déjà présent dans le DOM). */
 export function openModal(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
+  if (!modal.classList.contains("modal-open")) focusBeforeModal.set(id, document.activeElement);
   modal.classList.add("modal-open");
   modal.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-active");
@@ -330,15 +441,28 @@ export function openModal(id) {
   }
   if (!modalKeyboardBound) {
     document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
       const open = document.querySelectorAll(".modal-backdrop.modal-open");
-      if (open.length) closeModal(open[open.length - 1].id);
+      if (!open.length) return;
+      const top = open[open.length - 1];
+      if (e.key === "Escape") closeModal(top.id);
+      if (e.key !== "Tab") return;
+      // Le focus reste dans la modale.
+      const items = [...top.querySelectorAll("a[href], button, input, select, textarea")].filter((x) => !x.disabled && x.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!top.contains(document.activeElement)) first.focus();
+      else if (e.shiftKey && document.activeElement === first) last.focus();
+      else if (!e.shiftKey && document.activeElement === last) first.focus();
+      else return;
+      e.preventDefault();
     });
     modalKeyboardBound = true;
   }
 
   const firstField = modal.querySelector("input:not([type=hidden]):not([disabled]), select, textarea");
-  if (firstField) setTimeout(() => firstField.focus(), 50);
+  // Sans délai : un focus différé détournerait la frappe vers le mauvais champ.
+  firstField?.focus();
 }
 
 export function closeModal(id) {
@@ -349,6 +473,9 @@ export function closeModal(id) {
   if (!document.querySelector(".modal-backdrop.modal-open")) {
     document.body.classList.remove("modal-active");
   }
+  focusBeforeModal.get(id)?.focus?.();
+  focusBeforeModal.delete(id);
+  modal.dispatchEvent(new Event("modal:closed"));
 }
 
 /** Copie un texte dans le presse-papiers et affiche une confirmation. */

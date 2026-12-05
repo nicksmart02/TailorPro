@@ -7,12 +7,16 @@ import { renderNav } from "./nav.js";
 import {
   debounce, escapeHtml, formatDate, formatMoney, showToast, openModal, closeModal, orderStatusBadge,
   sanitizeSearchTerm, mapDbError, setButtonLoading, tableMessageRow, bindClickableRows, todayISO,
-  isOrderLate, measurementGarmentLabel,
+  isOrderLate, measurementGarmentLabel, fetchAll, clientSearchFilter, nameCell, phoneDigits,
 } from "./utils.js";
 import { generateAndDownloadReceipt, establishmentFromProfile } from "./receipt.js";
 
 let currentProfile = null;
 let allOrders = [];
+let measurementLabels = {};
+let autoDescription = "";
+let loadToken = 0;
+let searchToken = 0;
 let selectedClient = null; // { id, full_name, phone }
 
 const tableBody = document.getElementById("orders-table-body");
@@ -39,7 +43,6 @@ async function init() {
   const params = new URLSearchParams(window.location.search);
   if (params.get("status")) statusFilter.value = params.get("status");
 
-  await loadOrders();
 
   statusFilter.addEventListener("change", loadOrders);
   searchInput.addEventListener("input", debounce(renderOrders, 200));
@@ -56,12 +59,15 @@ async function init() {
     if (!e.target.closest(".autocomplete-wrapper")) hideClientResults();
   });
   [quantityInput, unitPriceInput, paidInput].forEach((el) => el.addEventListener("input", updateTotalPreview));
+  measurementSelect.addEventListener("change", () => {
+    // La description suit la fiche choisie tant qu'elle n'a pas été personnalisée.
+    if (!orderForm.garment_description.value || orderForm.garment_description.value === autoDescription) setAutoDescription();
+  });
   orderForm.addEventListener("submit", handleCreateOrder);
 
   // Ouverture directe depuis la fiche client ou le tableau de bord.
-  if (params.get("new") === "1") {
-    await openNewOrderModal(params.get("client"), params.get("measurement"));
-  }
+  const direct = params.get("new") === "1" ? openNewOrderModal(params.get("client"), params.get("measurement")) : null;
+  await Promise.all([direct, loadOrders()]);
 }
 
 // ---------------------------------------------------------------
@@ -71,22 +77,19 @@ async function init() {
 async function loadOrders() {
   tableBody.innerHTML = tableMessageRow(6, "Chargement...");
 
-  let query = supabase
-    .from("orders")
-    .select("id, order_number, garment_description, status, due_date, total_price, catalog_item_id, clients(full_name, phone), invoices(status, amount_paid)")
-    .order("due_date", { ascending: true })
-    .limit(1000);
-
   const status = statusFilter.value;
-  if (status === "late") {
-    query = query.in("status", ["pending", "in_progress", "ready"]).lt("due_date", todayISO());
-  } else if (status === "open") {
-    query = query.in("status", ["pending", "in_progress", "ready"]);
-  } else if (status) {
-    query = query.eq("status", status);
-  }
-
-  const { data, error } = await query;
+  const token = ++loadToken;
+  const { data, error } = await fetchAll(() => {
+    const query = supabase
+      .from("orders")
+      .select("id, order_number, garment_description, status, due_date, total_price, catalog_item_id, clients(full_name, phone), invoices(status, amount_paid)")
+      .order("due_date", { ascending: status === "open" || status === "late" })
+      .order("id");
+    if (status === "late") return query.in("status", ["pending", "in_progress", "ready"]).lt("due_date", todayISO());
+    if (status === "open") return query.in("status", ["pending", "in_progress", "ready"]);
+    return status ? query.eq("status", status) : query;
+  });
+  if (token !== loadToken) return;
   if (error) {
     tableBody.innerHTML = tableMessageRow(6, "Erreur de chargement.", "error");
     console.error(error);
@@ -98,11 +101,13 @@ async function loadOrders() {
 
 function renderOrders() {
   const term = searchInput.value.trim().toLowerCase();
+  const digits = phoneDigits(term);
   const rows = term
     ? allOrders.filter((o) =>
         [o.order_number, o.garment_description, o.clients?.full_name, o.clients?.phone]
           .filter(Boolean)
-          .some((v) => String(v).toLowerCase().includes(term))
+          .some((v) => String(v).toLowerCase().includes(term)) ||
+        (digits.length >= 4 && phoneDigits(o.clients?.phone).includes(digits))
       )
     : allOrders;
 
@@ -119,11 +124,11 @@ function renderOrders() {
       return `
     <tr class="clickable-row ${isOrderLate(o) ? "row-late" : ""}" data-href="order-detail.html?id=${o.id}" tabindex="0">
       <td data-label="N° commande">${escapeHtml(o.order_number)}${o.catalog_item_id ? ' <span class="badge badge-online" title="Commande passée en ligne">En ligne</span>' : ""}</td>
-      <td data-label="Client">${escapeHtml(o.clients?.full_name || "—")}</td>
+      <td data-label="Client">${nameCell(o.clients?.full_name || "—")}</td>
       <td data-label="Description">${escapeHtml(o.garment_description)}</td>
       <td data-label="Échéance">${formatDate(o.due_date)}</td>
       <td data-label="Statut">${orderStatusBadge(o)}</td>
-      <td data-label="Payé / Total">${formatMoney(inv?.amount_paid || 0)} / ${formatMoney(o.total_price)}</td>
+      <td data-label="Payé / Total" class="num">${formatMoney(inv?.amount_paid || 0)} / ${formatMoney(o.total_price)}</td>
     </tr>`;
     })
     .join("");
@@ -137,6 +142,8 @@ function renderOrders() {
 async function openNewOrderModal(clientId = null, measurementId = null) {
   orderForm.reset();
   formError.textContent = "";
+  autoDescription = "";
+  measurementLabels = {};
   selectedClient = null;
   selectedClientLabel.textContent = "";
   measurementSelect.innerHTML = `<option value="">-- Sélectionne d'abord un client --</option>`;
@@ -163,13 +170,15 @@ async function searchClients() {
     return;
   }
 
+  const token = ++searchToken;
   const { data, error } = await supabase
     .from("clients")
     .select("id, full_name, phone")
-    .or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`)
+    .or(clientSearchFilter(term))
     .order("full_name")
     .limit(8);
 
+  if (token !== searchToken) return;
   if (error || !data.length) {
     clientResultsBox.innerHTML = `<div class="search-result-item search-result-empty">Aucun résultat — <a class="link-plain" href="clients.html?new=1">créer ce client</a></div>`;
     clientResultsBox.style.display = "block";
@@ -194,6 +203,7 @@ async function selectClient(client, preselectMeasurementId = null) {
   clientSearchInput.value = "";
   hideClientResults();
 
+  searchToken++;
   measurementSelect.innerHTML = `<option value="">Chargement...</option>`;
   const [{ data: measurements, error }, { data: types }] = await Promise.all([
     supabase
@@ -218,11 +228,13 @@ async function selectClient(client, preselectMeasurementId = null) {
     )
     .join("");
 
-  const desc = orderForm.garment_description;
-  if (!desc.value) {
-    const chosen = measurements.find((m) => m.id === measurementSelect.value) || measurements[0];
-    desc.value = measurementGarmentLabel(chosen, types || []);
-  }
+  measurementLabels = Object.fromEntries(measurements.map((m) => [m.id, measurementGarmentLabel(m, types || [])]));
+  if (!orderForm.garment_description.value || orderForm.garment_description.value === autoDescription) setAutoDescription();
+}
+
+function setAutoDescription() {
+  autoDescription = measurementLabels[measurementSelect.value] || "";
+  orderForm.garment_description.value = autoDescription;
 }
 
 function updateTotalPreview() {
@@ -255,6 +267,10 @@ async function handleCreateOrder(e) {
   const paid = parseFloat(orderForm.paid.value) || 0;
   const total = quantity * unitPrice;
 
+  if (!orderForm.garment_description.value.trim()) {
+    formError.textContent = "Décris le vêtement à confectionner.";
+    return;
+  }
   if (Number.isNaN(unitPrice) || unitPrice < 0) {
     formError.textContent = "Indique un prix unitaire valide.";
     return;

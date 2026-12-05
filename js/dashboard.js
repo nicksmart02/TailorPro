@@ -4,13 +4,16 @@
 import { supabase } from "./supabaseClient.js";
 import { requireAuth } from "./auth.js";
 import { renderNav } from "./nav.js";
+import { icon } from "./icons.js";
+import { renderRevenueChart } from "./chart.js";
 import {
-  formatMoney, formatDate, escapeHtml, orderStatusBadge, todayISO, startOfMonthISO,
-  daysUntil, showToast, mapDbError, tableMessageRow, telHref, bindClickableRows,
+  formatMoney, formatDate, escapeHtml, orderStatusBadge, todayISO, agendaDateHtml,
+  daysUntil, showToast, mapDbError, tableMessageRow, telHref, bindClickableRows, nameCell,
 } from "./utils.js";
 import { DELIVERY_ALERT_DAYS, TRIAL_WARNING_DAYS } from "./config.js";
 
 const RECENT_LIMIT = 5;
+const AGENDA_LIMIT = 8;
 let currentProfile = null;
 
 init();
@@ -20,17 +23,19 @@ async function init() {
   if (!currentProfile) return;
   renderNav(currentProfile, "dashboard");
 
+  const firstName = (currentProfile.full_name || "").split(" ")[0];
+  document.getElementById("dashboard-title").textContent = firstName ? `Bonjour ${firstName}` : "Bonjour";
   document.getElementById("dashboard-greeting").textContent =
-    `Bonjour ${currentProfile.full_name || ""} — voici l'activité de ${currentProfile.establishment_name || "ton atelier"}.`;
+    `Voici l'activité de ${currentProfile.establishment_name || "ton atelier"}, ${new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}.`;
 
   renderSubscriptionBanner();
-  renderSetupHint();
 
   await Promise.all([
-    loadKpis(),
+    loadStats(),
+    loadChart(),
     loadLinkRequests(),
     loadRemoteOrders(),
-    loadDeliveryAlerts(),
+    loadAgenda(),
     loadRecentOrders(),
     loadRecentClients(),
   ]);
@@ -39,58 +44,83 @@ async function init() {
 /** Rappel de fin d'essai / d'abonnement. */
 function renderSubscriptionBanner() {
   const sub = currentProfile.subscription;
-  const el = document.getElementById("subscription-banner");
   if (!sub || currentProfile.isPlatformOwner) return;
 
-  let html = "";
-  if (sub.status === "trial") {
-    const days = daysUntil(sub.trial_ends_at);
-    if (days <= TRIAL_WARNING_DAYS) {
-      html = `<span>Ton essai gratuit se termine dans <strong>${days} jour(s)</strong> (le ${formatDate(sub.trial_ends_at)}).</span>
-        <a class="btn btn-primary btn-sm" href="subscription.html">Choisir une formule</a>`;
-    }
-  } else if (sub.status === "active") {
-    const days = daysUntil(sub.current_period_end);
-    if (days <= TRIAL_WARNING_DAYS) {
-      html = `<span>Ton abonnement expire dans <strong>${days} jour(s)</strong> (le ${formatDate(sub.current_period_end)}).</span>
-        <a class="btn btn-primary btn-sm" href="subscription.html">Renouveler</a>`;
-    }
-  }
-  if (html) {
-    el.innerHTML = `<div class="banner banner-warning">${html}</div>`;
-  }
+  const end = sub.status === "trial" ? sub.trial_ends_at : sub.current_period_end;
+  const days = daysUntil(end);
+  if (days > TRIAL_WARNING_DAYS) return;
+  const text =
+    sub.status === "trial"
+      ? `Ton essai gratuit se termine dans <strong>${days} jour${days > 1 ? "s" : ""}</strong> (le ${formatDate(end)}).`
+      : `Ton abonnement expire dans <strong>${days} jour${days > 1 ? "s" : ""}</strong> (le ${formatDate(end)}).`;
+  document.getElementById("subscription-banner").innerHTML = `
+    <div class="banner banner-warning"><span>${text}</span>
+      <a class="btn btn-primary btn-sm" href="subscription.html">${sub.status === "trial" ? "Choisir une formule" : "Renouveler"}</a></div>`;
 }
 
-/** Invite à compléter les informations de l'atelier (affichées sur les reçus). */
-function renderSetupHint() {
-  if (currentProfile.establishment_name && currentProfile.establishment_phone) return;
-  document.getElementById("setup-hint").innerHTML = `
-    <div class="banner banner-info">
-      <span>Complète le nom et le téléphone de ton atelier : ils apparaissent sur tes reçus et dans la marketplace.</span>
-      <a class="btn btn-secondary btn-sm" href="settings.html">Compléter</a>
-    </div>`;
+async function loadStats() {
+  const { data, error } = await supabase.rpc("workspace_stats");
+  const s = Array.isArray(data) ? data[0] : data;
+  if (error || !s) {
+    console.error(error);
+    showToast("Impossible de charger les indicateurs.", "error");
+    return;
+  }
+
+  const set = (id, value) => (document.getElementById(id).textContent = value);
+  const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+  set("kpi-in-progress", s.open_orders);
+  set("kpi-in-progress-sub", plural(s.ready_orders, "prête à remettre", "prêtes à remettre"));
+  set("kpi-late", s.late_orders);
+  set("kpi-late-sub", plural(s.due_soon, "à remettre sous 3 jours", "à remettre sous 3 jours"));
+  set("kpi-cashed", formatMoney(s.cashed_month));
+  set("kpi-cashed-sub", `sur ${formatMoney(s.invoiced_month)} facturés`);
+  set("kpi-unpaid", formatMoney(s.unpaid_amount));
+  set("kpi-unpaid-sub", plural(s.unpaid_count, "facture ouverte", "factures ouvertes"));
+  document.getElementById("kpi-late").classList.toggle("text-danger", s.late_orders > 0);
+
+  renderOnboarding(s);
 }
 
-async function loadKpis() {
-  const today = todayISO();
-  const monthStart = startOfMonthISO();
+/** Démarrage guidé, masqué une fois les étapes terminées. */
+function renderOnboarding(s) {
+  const steps = [
+    { done: Boolean(currentProfile.establishment_name && currentProfile.establishment_phone), label: "Présenter ton atelier", hint: "Nom, téléphone, adresse", href: "settings.html" },
+    { done: s.clients_count > 0, label: "Ajouter un client", hint: "Nom et téléphone", href: "clients.html?new=1" },
+    { done: s.measurements_count > 0, label: "Prendre ses mesures", hint: "Depuis la fiche client", href: "clients.html" },
+    { done: s.orders_count > 0, label: "Créer une commande", hint: "La facture suit toute seule", href: "orders.html?new=1" },
+    { done: s.catalog_count > 0, label: "Publier un modèle", hint: "Visible dans la marketplace", href: "catalog-manage.html" },
+  ];
+  const done = steps.filter((x) => x.done).length;
+  const el = document.getElementById("onboarding");
+  if (done === steps.length) {
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = `
+    <section class="card" aria-labelledby="onboarding-title">
+      <div class="card-header-row"><h2 class="card-title" id="onboarding-title">Bien démarrer</h2><span class="text-muted text-sm">${done} étape${done > 1 ? "s" : ""} sur ${steps.length}</span></div>
+      <div class="progress" aria-hidden="true"><span style="width:${(done / steps.length) * 100}%"></span></div>
+      <ol class="onboarding-steps">
+        ${steps
+          .map(
+            (x, i) => `<li class="${x.done ? "step-complete" : ""}"><a href="${x.href}">
+              <span class="onboarding-check">${x.done ? icon("check") : i + 1}</span>
+              <span><strong>${x.label}</strong><span class="text-muted text-sm">${x.done ? "Terminé" : x.hint}</span></span></a></li>`
+          )
+          .join("")}
+      </ol>
+    </section>`;
+}
 
-  const [inProgress, late, invoicesThisMonth, paymentsThisMonth, unpaid] = await Promise.all([
-    supabase.from("orders").select("id", { count: "exact", head: true }).in("status", ["pending", "in_progress", "ready"]),
-    supabase.from("orders").select("id", { count: "exact", head: true }).lt("due_date", today).in("status", ["pending", "in_progress", "ready"]),
-    supabase.from("invoices").select("amount_total, orders!inner(status)").gte("issued_at", monthStart).neq("orders.status", "cancelled"),
-    supabase.from("payments").select("amount").gte("paid_at", monthStart),
-    supabase.from("invoices").select("id, orders!inner(status)", { count: "exact", head: true }).in("status", ["unpaid", "partial"]).neq("orders.status", "cancelled"),
-  ]);
-
-  const revenue = (invoicesThisMonth.data || []).reduce((sum, inv) => sum + Number(inv.amount_total), 0);
-  const cashed = (paymentsThisMonth.data || []).reduce((sum, p) => sum + Number(p.amount), 0);
-
-  document.getElementById("kpi-in-progress").textContent = inProgress.count ?? "—";
-  document.getElementById("kpi-late").textContent = late.count ?? "—";
-  document.getElementById("kpi-revenue").textContent = invoicesThisMonth.error ? "—" : formatMoney(revenue);
-  document.getElementById("kpi-cashed").textContent = paymentsThisMonth.error ? "—" : formatMoney(cashed);
-  document.getElementById("kpi-unpaid").textContent = unpaid.count ?? "—";
+async function loadChart() {
+  const container = document.getElementById("revenue-chart");
+  const { data, error } = await supabase.rpc("monthly_revenue", { p_months: 6 });
+  if (error) {
+    container.innerHTML = `<p class="text-muted">Graphique indisponible.</p>`;
+    return;
+  }
+  renderRevenueChart(container, data);
 }
 
 /** Demandes de rattachement de clients (portail client) à valider. */
@@ -104,7 +134,7 @@ async function loadLinkRequests() {
 
   container.innerHTML = `
     <div class="card card-highlight">
-      <h2 class="card-title">Demandes d'accès à l'espace client (${data.length})</h2>
+      <h2 class="card-title">${icon("link")} Demandes d'accès à l'espace client (${data.length})</h2>
       <p class="text-muted text-sm">Ces personnes ont créé un compte client avec un numéro enregistré chez toi.
         Valide uniquement si tu reconnais ton client : il verra ses mesures, commandes et factures.</p>
       <div class="list">
@@ -115,11 +145,11 @@ async function loadLinkRequests() {
             <div>
               <strong>${escapeHtml(r.requester_name)}</strong> (${escapeHtml(r.requester_phone || "—")})
               <div class="text-muted text-sm">souhaite accéder à la fiche
-                <a class="link-plain" href="client-detail.html?id=${r.client_id}">${escapeHtml(r.client_name)}</a> — ${escapeHtml(r.client_phone)}</div>
+                <a class="link-plain" href="client-detail.html?id=${r.client_id}">${escapeHtml(r.client_name)}</a>, ${escapeHtml(r.client_phone)}</div>
             </div>
             <div class="list-item-actions">
-              <button class="btn btn-primary btn-sm approve-link-btn" data-id="${r.request_id}">Valider</button>
-              <button class="btn btn-secondary btn-sm reject-link-btn" data-id="${r.request_id}">Refuser</button>
+              <button class="btn btn-primary btn-sm approve-link-btn" data-id="${r.request_id}" type="button">Valider</button>
+              <button class="btn btn-secondary btn-sm reject-link-btn" data-id="${r.request_id}" type="button">Refuser</button>
             </div>
           </div>`
           )
@@ -127,18 +157,15 @@ async function loadLinkRequests() {
       </div>
     </div>`;
 
-  container.querySelectorAll(".approve-link-btn").forEach((btn) =>
-    btn.addEventListener("click", () => reviewLinkRequest(btn.dataset.id, true))
-  );
-  container.querySelectorAll(".reject-link-btn").forEach((btn) =>
-    btn.addEventListener("click", () => reviewLinkRequest(btn.dataset.id, false))
-  );
+  container.querySelectorAll(".approve-link-btn").forEach((btn) => btn.addEventListener("click", () => reviewLinkRequest(btn, true)));
+  container.querySelectorAll(".reject-link-btn").forEach((btn) => btn.addEventListener("click", () => reviewLinkRequest(btn, false)));
 }
 
-async function reviewLinkRequest(requestId, approve) {
-  const fn = approve ? "approve_client_link" : "reject_client_link";
-  const { error } = await supabase.rpc(fn, { p_request_id: requestId });
+async function reviewLinkRequest(btn, approve) {
+  btn.disabled = true;
+  const { error } = await supabase.rpc(approve ? "approve_client_link" : "reject_client_link", { p_request_id: btn.dataset.id });
   if (error) {
+    btn.disabled = false;
     showToast(mapDbError(error), "error");
     return;
   }
@@ -164,7 +191,7 @@ async function loadRemoteOrders() {
 
   container.innerHTML = `
     <div class="card card-highlight">
-      <h2 class="card-title">🛍️ Commandes reçues en ligne (${data.length})</h2>
+      <h2 class="card-title">${icon("bag")} Commandes reçues en ligne (${data.length})</h2>
       <div class="list">
         ${data
           .map((o) => {
@@ -172,11 +199,11 @@ async function loadRemoteOrders() {
             return `
           <div class="list-item">
             <div>
-              <strong>${escapeHtml(o.clients?.full_name || "—")}</strong> — ${escapeHtml(o.garment_description)} × ${o.quantity}
+              <strong>${escapeHtml(o.clients?.full_name || "—")}</strong> : ${escapeHtml(o.garment_description)} × ${o.quantity}
               <div class="text-muted text-sm">${escapeHtml(o.order_number)} · ${formatMoney(o.total_price)} · souhaitée pour le ${formatDate(o.due_date)}</div>
             </div>
             <div class="list-item-actions">
-              ${tel ? `<a class="btn btn-secondary btn-sm" href="${tel}">Appeler</a>` : ""}
+              ${tel ? `<a class="btn btn-secondary btn-sm" href="${tel}">${icon("phone")} Appeler</a>` : ""}
               <a class="btn btn-primary btn-sm" href="order-detail.html?id=${o.id}">Ouvrir</a>
             </div>
           </div>`;
@@ -187,55 +214,48 @@ async function loadRemoteOrders() {
 }
 
 /** Commandes à remettre bientôt ou déjà en retard. */
-async function loadDeliveryAlerts() {
+async function loadAgenda() {
   const container = document.getElementById("delivery-alerts");
-  const windowEnd = todayISO(DELIVERY_ALERT_DAYS);
-
-  const { data, error } = await supabase
+  const { data, error, count } = await supabase
     .from("orders")
-    .select("id, order_number, garment_description, due_date, status, clients(full_name)")
+    .select("id, order_number, garment_description, due_date, status, clients(full_name)", { count: "exact" })
     .in("status", ["pending", "in_progress", "ready"])
-    .lte("due_date", windowEnd)
-    .order("due_date", { ascending: true });
+    .lte("due_date", todayISO(DELIVERY_ALERT_DAYS))
+    .order("due_date", { ascending: true })
+    .limit(AGENDA_LIMIT);
 
-  if (error || !data?.length) {
-    container.innerHTML = "";
+  if (error) {
+    container.innerHTML = `<p class="text-muted">Erreur de chargement.</p>`;
+    return;
+  }
+  if (!data.length) {
+    container.innerHTML = `<p class="text-muted">Rien à remettre dans les ${DELIVERY_ALERT_DAYS} prochains jours.</p>`;
     return;
   }
 
-  const today = todayISO();
-  container.innerHTML = `
-    <div class="alert-banner" role="region" aria-label="Alertes de livraison">
-      <div class="alert-banner-title">⚠️ ${data.length} commande(s) à surveiller (remise proche ou dépassée)</div>
-      ${data
-        .map((o) => {
-          const isLate = o.due_date < today;
-          const isToday = o.due_date === today;
-          const when = isLate ? `En retard depuis le ${formatDate(o.due_date)}` : isToday ? "À remettre aujourd'hui" : `À remettre le ${formatDate(o.due_date)}`;
-          return `
-        <div class="alert-item">
-          <span>${escapeHtml(o.clients?.full_name || "—")} — ${escapeHtml(o.garment_description)} (${escapeHtml(o.order_number)})</span>
-          <a class="link-plain ${isLate ? "text-danger" : ""}" href="order-detail.html?id=${o.id}">${when}</a>
-        </div>`;
-        })
-        .join("")}
-    </div>`;
+  container.innerHTML =
+    data
+      .map(
+        (o) => `<a class="agenda-item" href="order-detail.html?id=${o.id}">
+          ${agendaDateHtml(o.due_date)}
+          <div><strong>${escapeHtml(o.clients?.full_name || "—")}</strong><span class="text-muted text-sm">${escapeHtml(o.garment_description)}</span></div>
+          ${orderStatusBadge(o)}
+        </a>`
+      )
+      .join("") +
+    (count > data.length ? `<p class="text-sm" style="margin:8px 8px 0;"><a class="link-plain" href="orders.html?status=open">et ${count - data.length} autre(s) commande(s)</a></p>` : "");
 }
 
 async function loadRecentOrders() {
   const tableBody = document.getElementById("recent-orders-table-body");
   const { data, error } = await supabase
     .from("orders")
-    .select("id, garment_description, due_date, status, clients(full_name)")
+    .select("id, order_number, garment_description, due_date, status, total_price, clients(full_name)")
     .order("created_at", { ascending: false })
     .limit(RECENT_LIMIT);
 
-  if (error) {
-    tableBody.innerHTML = tableMessageRow(4, "Erreur de chargement.", "error");
-    return;
-  }
-  if (!data.length) {
-    tableBody.innerHTML = tableMessageRow(4, "Aucune commande pour le moment.");
+  if (error || !data.length) {
+    tableBody.innerHTML = tableMessageRow(5, error ? "Erreur de chargement." : "Aucune commande pour le moment.", error ? "error" : "muted");
     return;
   }
 
@@ -243,9 +263,10 @@ async function loadRecentOrders() {
     .map(
       (o) => `
     <tr class="clickable-row" data-href="order-detail.html?id=${o.id}" tabindex="0">
-      <td data-label="Client">${escapeHtml(o.clients?.full_name || "—")}</td>
+      <td data-label="Client">${nameCell(o.clients?.full_name || "—", o.order_number)}</td>
       <td data-label="Vêtement">${escapeHtml(o.garment_description)}</td>
-      <td data-label="Échéance">${formatDate(o.due_date)}</td>
+      <td data-label="Remise">${formatDate(o.due_date)}</td>
+      <td data-label="Total" class="num">${formatMoney(o.total_price)}</td>
       <td data-label="Statut">${orderStatusBadge(o)}</td>
     </tr>`
     )
@@ -254,31 +275,18 @@ async function loadRecentOrders() {
 }
 
 async function loadRecentClients() {
-  const tableBody = document.getElementById("recent-clients-table-body");
+  const container = document.getElementById("recent-clients");
   const { data, error } = await supabase
     .from("clients")
     .select("id, full_name, phone, created_at")
     .order("created_at", { ascending: false })
     .limit(RECENT_LIMIT);
 
-  if (error) {
-    tableBody.innerHTML = tableMessageRow(3, "Erreur de chargement.", "error");
+  if (error || !data.length) {
+    container.innerHTML = `<p class="text-muted">${error ? "Erreur de chargement." : "Aucun client pour le moment."}</p>`;
     return;
   }
-  if (!data.length) {
-    tableBody.innerHTML = tableMessageRow(3, "Aucun client pour le moment.");
-    return;
-  }
-
-  tableBody.innerHTML = data
-    .map(
-      (c) => `
-    <tr class="clickable-row" data-href="client-detail.html?id=${c.id}" tabindex="0">
-      <td data-label="Nom">${escapeHtml(c.full_name)}</td>
-      <td data-label="Téléphone">${escapeHtml(c.phone)}</td>
-      <td data-label="Ajouté le">${formatDate(c.created_at)}</td>
-    </tr>`
-    )
+  container.innerHTML = data
+    .map((c) => `<a class="list-item" href="client-detail.html?id=${c.id}">${nameCell(c.full_name, c.phone)}<span class="text-muted text-sm">${formatDate(c.created_at)}</span></a>`)
     .join("");
-  bindClickableRows(tableBody);
 }

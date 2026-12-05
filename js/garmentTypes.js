@@ -4,7 +4,7 @@
 import { supabase } from "./supabaseClient.js";
 import { requireAuth } from "./auth.js";
 import { renderNav } from "./nav.js";
-import { escapeHtml, showToast, openModal, closeModal, mapDbError, setButtonLoading, tableMessageRow } from "./utils.js";
+import { escapeHtml, showToast, openModal, closeModal, mapDbError, setButtonLoading, tableMessageRow, confirmDialog } from "./utils.js";
 
 let currentProfile = null;
 let types = [];
@@ -23,13 +23,13 @@ async function init() {
   if (!currentProfile) return;
   renderNav(currentProfile, "garments");
 
-  await loadTypes();
 
   document.getElementById("new-type-btn").addEventListener("click", () => openTypeModal());
   document.getElementById("close-type-modal").addEventListener("click", () => closeModal("type-modal"));
   document.getElementById("cancel-type-form").addEventListener("click", () => closeModal("type-modal"));
   document.getElementById("add-field-row-btn").addEventListener("click", () => addFieldRow().querySelector("input").focus());
   typeForm.addEventListener("submit", handleSubmitType);
+  await loadTypes();
 }
 
 async function loadTypes() {
@@ -52,7 +52,7 @@ async function loadTypes() {
       (t) => `
     <tr>
       <td data-label="Type"><strong>${escapeHtml(t.label)}</strong></td>
-      <td data-label="Champs">${t.fields.map((f) => `<span class="chip">${escapeHtml(f.label)}${f.unit ? ` (${escapeHtml(f.unit)})` : ""}</span>`).join(" ")}</td>
+      <td data-label="Champs"><div class="chip-list">${t.fields.map((f) => `<span class="chip">${escapeHtml(f.label)}${f.unit ? ` (${escapeHtml(f.unit)})` : ""}</span>`).join("")}</div></td>
       <td data-label="">
         <div class="button-row button-row-end">
           <button class="btn btn-secondary btn-sm edit-type-btn" data-id="${t.id}" type="button">Modifier</button>
@@ -171,7 +171,8 @@ async function handleSubmitType(e) {
   } else {
     let key = slugify(label) || "type";
     let i = 2;
-    while (types.some((t) => t.key === key)) key = `${slugify(label)}_${i++}`;
+    const base = key;
+    while (types.some((t) => t.key === key)) key = `${base}_${i++}`;
     ({ error } = await supabase.from("garment_types").insert({ key, label, fields }));
   }
 
@@ -190,7 +191,7 @@ async function handleSubmitType(e) {
 
 async function deleteType(type) {
   if (!type) return;
-  if (!confirm(`Supprimer le type « ${type.label} » ?\nLes mesures déjà enregistrées avec ce type restent intactes et lisibles.`)) return;
+  if (!(await confirmDialog("Les mesures déjà enregistrées avec ce type restent intactes et lisibles.", { title: `Supprimer « ${type.label} » ?`, confirmLabel: "Supprimer", danger: true }))) return;
 
   const { error } = await supabase.from("garment_types").delete().eq("id", type.id);
   if (error) {

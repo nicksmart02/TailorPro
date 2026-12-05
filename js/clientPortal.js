@@ -2,11 +2,12 @@
 // TAILORFLOW — Portail client (multi-ateliers)
 // =============================================================
 import { supabase } from "./supabaseClient.js";
-import { requireClientAuth, relinkClientByPhone, claimInviteCode } from "./auth.js";
+import { requireClientAuth, relinkClientByPhone, claimInviteCode, fetchMyClientRecords } from "./auth.js";
+import { icon } from "./icons.js";
 import { renderClientNav } from "./nav.js";
 import {
   escapeHtml, formatDate, formatMoney, orderStatusBadge, invoiceStatusBadge, showToast, measurementKvHtml,
-  measurementGarmentLabel, setButtonLoading, telHref, whatsappHref, tableMessageRow,
+  measurementGarmentLabel, setButtonLoading, telHref, whatsappHref, tableMessageRow, openModal, closeModal, mapDbError, phoneDigits,
 } from "./utils.js";
 import { generateAndDownloadReceipt, receiptDataFromInvoice } from "./receipt.js";
 
@@ -21,12 +22,56 @@ async function init() {
   if (!currentProfile) return;
   renderClientNav(currentProfile, "portal");
 
-  document.getElementById("welcome-title").textContent = `Bonjour ${currentProfile.full_name || ""}`;
-  document.getElementById("profile-phone").textContent = currentProfile.phone || "non renseigné";
+  renderProfile();
+  document.getElementById("edit-profile-btn").addEventListener("click", openProfileModal);
+  document.getElementById("close-profile-modal").addEventListener("click", () => closeModal("profile-modal"));
+  document.getElementById("cancel-profile-form").addEventListener("click", () => closeModal("profile-modal"));
+  document.getElementById("profile-form").addEventListener("submit", handleSaveProfile);
   document.getElementById("relink-btn").addEventListener("click", handleRelink);
   document.getElementById("invite-form").addEventListener("submit", handleClaimInvite);
 
   await Promise.all([loadPendingRequests(), loadEstablishments()]);
+}
+
+function renderProfile() {
+  document.getElementById("welcome-title").textContent = `Bonjour ${currentProfile.full_name || ""}`;
+  document.getElementById("profile-phone").textContent = currentProfile.phone || "non renseigné";
+}
+
+function openProfileModal() {
+  const form = document.getElementById("profile-form");
+  form.full_name.value = currentProfile.full_name || "";
+  form.phone.value = currentProfile.phone || "";
+  document.getElementById("profile-form-error").textContent = "";
+  openModal("profile-modal");
+}
+
+async function handleSaveProfile(e) {
+  e.preventDefault();
+  const form = e.target;
+  const errorEl = document.getElementById("profile-form-error");
+  const payload = { full_name: form.full_name.value.trim(), phone: form.phone.value.trim() };
+  errorEl.textContent = "";
+  if (!payload.full_name) {
+    errorEl.textContent = "Ton nom est requis.";
+    return;
+  }
+  if (phoneDigits(payload.phone).length < 8) {
+    errorEl.textContent = "Numéro de téléphone invalide (8 chiffres minimum).";
+    return;
+  }
+  const btn = form.querySelector("button[type=submit]");
+  setButtonLoading(btn, true);
+  const { error } = await supabase.from("profiles").update(payload).eq("id", currentProfile.id);
+  setButtonLoading(btn, false);
+  if (error) {
+    errorEl.textContent = mapDbError(error, "Erreur lors de l'enregistrement.");
+    return;
+  }
+  Object.assign(currentProfile, payload);
+  renderProfile();
+  closeModal("profile-modal");
+  showToast("Profil mis à jour.", "success");
 }
 
 async function loadPendingRequests() {
@@ -34,8 +79,8 @@ async function loadPendingRequests() {
   const count = Number(data || 0);
   const el = document.getElementById("pending-links");
   el.innerHTML = count
-    ? `<div class="banner banner-info">⏳ ${count} demande(s) d'accès en attente de confirmation par ${count > 1 ? "les ateliers" : "l'atelier"}.
-        Tes commandes apparaîtront ici dès qu'ils auront validé.</div>`
+    ? `<div class="banner banner-info">${icon("clock")} <span>${count} demande(s) d'accès en attente de confirmation par ${count > 1 ? "les ateliers" : "l'atelier"}.
+        Tes commandes apparaîtront ici dès validation.</span></div>`
     : "";
 }
 
@@ -82,20 +127,19 @@ async function loadEstablishments() {
   const container = document.getElementById("establishments-container");
   container.innerHTML = `<p class="text-muted">Chargement...</p>`;
 
-  const { data: clientRows, error } = await supabase
-    .from("clients")
-    .select("id, owner_id, full_name, phone")
-    .eq("user_id", currentProfile.id)
-    .order("created_at", { ascending: true });
-
-  if (error) {
-    container.innerHTML = `<p class="error-message">Erreur de chargement.</p>`;
+  let clientRows;
+  try {
+    clientRows = await fetchMyClientRecords();
+  } catch (err) {
+    console.error(err);
+    container.innerHTML = `<p class="error-message">Erreur de chargement. Recharge la page.</p>`;
     return;
   }
 
   if (!clientRows.length) {
     container.innerHTML = `
       <div class="empty-state">
+        ${icon("store")}
         <p>Aucun atelier n'est encore rattaché à ton compte.</p>
         <p class="text-sm">Saisis le code d'invitation donné par ton couturier, ou demande-lui de confirmer ta demande d'accès.</p>
         <a class="btn btn-primary" href="marketplace.html">Découvrir des couturiers</a>
@@ -117,11 +161,11 @@ async function loadEstablishments() {
         <div class="establishment-header">
           <div>
             <h2>${escapeHtml(e.display_name || "Atelier")}</h2>
-            ${e.address ? `<p class="text-muted text-sm">📍 ${escapeHtml(e.address)}</p>` : ""}
+            ${e.address ? `<p class="text-muted text-sm">${icon("pin")} ${escapeHtml(e.address)}</p>` : ""}
           </div>
           <div class="button-row">
-            ${tel ? `<a class="btn btn-secondary btn-sm" href="${tel}">📞 Appeler</a>` : ""}
-            ${wa ? `<a class="btn btn-secondary btn-sm" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+            ${tel ? `<a class="btn btn-secondary btn-sm" href="${tel}">${icon("phone")} Appeler</a>` : ""}
+            ${wa ? `<a class="btn btn-secondary btn-sm" href="${wa}" target="_blank" rel="noopener">${icon("chat")} WhatsApp</a>` : ""}
             <a class="btn btn-primary btn-sm" href="marketplace.html?owner=${c.owner_id}">Commander à distance</a>
           </div>
         </div>
@@ -158,7 +202,7 @@ async function loadOrders(clientId) {
     .order("created_at", { ascending: false });
 
   if (error || !data?.length) {
-    tbody.innerHTML = tableMessageRow(5, "Aucune commande pour le moment.");
+    tbody.innerHTML = tableMessageRow(5, error ? "Erreur de chargement." : "Aucune commande pour le moment.", error ? "error" : "muted");
     return;
   }
 
@@ -180,26 +224,27 @@ async function loadInvoices(clientRow) {
   const tbody = document.getElementById(`invoices-${clientRow.id}`);
   const { data, error } = await supabase
     .from("invoices")
-    .select("id, invoice_number, amount_total, amount_paid, status, issued_at, orders!inner(client_id, order_number, garment_description, fabric, quantity, unit_price, due_date)")
+    .select("id, invoice_number, amount_total, amount_paid, status, issued_at, orders!inner(client_id, order_number, garment_description, fabric, quantity, unit_price, due_date, status)")
     .eq("orders.client_id", clientRow.id)
     .order("issued_at", { ascending: false });
 
   if (error || !data?.length) {
-    tbody.innerHTML = tableMessageRow(6, "Aucune facture pour le moment.");
+    tbody.innerHTML = tableMessageRow(6, error ? "Erreur de chargement." : "Aucune facture pour le moment.", error ? "error" : "muted");
     return;
   }
 
   tbody.innerHTML = data
     .map((inv) => {
       invoicesById[inv.id] = { ...inv, ownerId: clientRow.owner_id, client: clientRow };
-      const remaining = Math.max(0, Number(inv.amount_total) - Number(inv.amount_paid));
+      const cancelled = inv.orders?.status === "cancelled";
+      const remaining = cancelled ? 0 : Math.max(0, Number(inv.amount_total) - Number(inv.amount_paid));
       return `
     <tr>
       <td data-label="N°">${escapeHtml(inv.invoice_number)}</td>
       <td data-label="Total">${formatMoney(inv.amount_total)}</td>
       <td data-label="Payé">${formatMoney(inv.amount_paid)}</td>
       <td data-label="Reste">${remaining > 0 ? `<strong class="text-warning">${formatMoney(remaining)}</strong>` : formatMoney(0)}</td>
-      <td data-label="Statut">${invoiceStatusBadge(inv.status)}</td>
+      <td data-label="Statut">${cancelled ? '<span class="badge badge-cancelled">Annulée</span>' : invoiceStatusBadge(inv.status)}</td>
       <td data-label=""><button class="btn btn-ghost btn-sm receipt-btn" data-id="${inv.id}" type="button">Reçu</button></td>
     </tr>`;
     })
@@ -254,7 +299,7 @@ async function loadMeasurements(clientId) {
         <strong>${escapeHtml(measurementGarmentLabel(m))} — version ${m.version}</strong>
         <span class="text-muted text-sm">${formatDate(m.created_at)}</span>
       </div>
-      <dl class="kv-list kv-list-compact">${measurementKvHtml(m)}</dl>
+      <dl class="measure-grid">${measurementKvHtml(m)}</dl>
     </div>`
     )
     .join("");

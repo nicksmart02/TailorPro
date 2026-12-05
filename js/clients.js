@@ -6,12 +6,13 @@ import { requireAuth } from "./auth.js";
 import { renderNav } from "./nav.js";
 import {
   debounce, escapeHtml, formatDate, showToast, openModal, closeModal, sanitizeSearchTerm,
-  mapDbError, setButtonLoading, tableMessageRow, bindClickableRows,
+  mapDbError, setButtonLoading, tableMessageRow, bindClickableRows, clientSearchFilter, nameCell,
 } from "./utils.js";
 
 const PAGE_SIZE = 15;
 let currentPage = 0;
 let currentSearch = "";
+let loadToken = 0; // ignore les réponses arrivées après une recherche plus récente
 let currentProfile = null;
 
 const tableBody = document.getElementById("clients-table-body");
@@ -29,7 +30,6 @@ async function init() {
   if (!currentProfile) return;
   renderNav(currentProfile, "clients");
 
-  await loadClients();
 
   searchInput.addEventListener(
     "input",
@@ -57,6 +57,7 @@ async function init() {
   clientForm.addEventListener("submit", handleCreateClient);
 
   if (new URLSearchParams(window.location.search).get("new") === "1") openNewClientModal();
+  await loadClients();
 }
 
 function openNewClientModal() {
@@ -75,13 +76,16 @@ async function loadClients() {
     .from("clients")
     .select("id, full_name, phone, email, created_at, user_id", { count: "exact" })
     .order("full_name", { ascending: true })
+    .order("id")
     .range(from, to);
 
   if (currentSearch) {
-    query = query.or(`full_name.ilike.%${currentSearch}%,phone.ilike.%${currentSearch}%`);
+    query = query.or(clientSearchFilter(currentSearch));
   }
 
+  const token = ++loadToken;
   const { data, error, count } = await query;
+  if (token !== loadToken) return;
 
   if (error) {
     tableBody.innerHTML = tableMessageRow(5, "Erreur de chargement.", "error");
@@ -99,7 +103,7 @@ async function loadClients() {
       .map(
         (c) => `
       <tr class="clickable-row" data-href="client-detail.html?id=${c.id}" tabindex="0">
-        <td data-label="Nom"><strong>${escapeHtml(c.full_name)}</strong></td>
+        <td data-label="Nom">${nameCell(c.full_name)}</td>
         <td data-label="Téléphone">${escapeHtml(c.phone)}</td>
         <td data-label="Email">${escapeHtml(c.email || "—")}</td>
         <td data-label="Espace en ligne">${c.user_id ? '<span class="badge badge-delivered">Activé</span>' : '<span class="text-muted">—</span>'}</td>

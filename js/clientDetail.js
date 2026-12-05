@@ -7,8 +7,9 @@ import { renderNav } from "./nav.js";
 import {
   escapeHtml, formatDate, formatDateTime, formatMoney, showToast, openModal, closeModal, orderStatusBadge,
   measurementGarmentLabel, measurementKvHtml, mapDbError, setButtonLoading, telHref, whatsappHref,
-  copyToClipboard, tableMessageRow, bindClickableRows,
+  copyToClipboard, tableMessageRow, bindClickableRows, confirmDialog,
 } from "./utils.js";
+import { icon } from "./icons.js";
 
 const params = new URLSearchParams(window.location.search);
 const clientId = params.get("id");
@@ -78,9 +79,9 @@ function renderClient() {
   const tel = telHref(c.phone);
   const wa = whatsappHref(c.phone, `Bonjour ${c.full_name},`);
   document.getElementById("client-contact-actions").innerHTML = `
-    ${tel ? `<a class="btn btn-secondary btn-sm" href="${tel}">📞 Appeler</a>` : ""}
-    ${wa ? `<a class="btn btn-secondary btn-sm" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
-    <a class="btn btn-primary btn-sm" href="orders.html?new=1&client=${c.id}">+ Nouvelle commande</a>
+    ${tel ? `<a class="btn btn-secondary btn-sm" href="${tel}">${icon("phone")} Appeler</a>` : ""}
+    ${wa ? `<a class="btn btn-secondary btn-sm" href="${wa}" target="_blank" rel="noopener">${icon("chat")} WhatsApp</a>` : ""}
+    <a class="btn btn-primary btn-sm" href="orders.html?new=1&client=${c.id}">${icon("plus")} Nouvelle commande</a>
   `;
 }
 
@@ -131,7 +132,8 @@ async function handleSaveClient(e) {
 }
 
 async function handleDeleteClient() {
-  if (!confirm(`Supprimer définitivement la fiche de ${currentClient.full_name} ainsi que ses mesures ?\nCette action est irréversible.`)) return;
+  const ok = await confirmDialog(`La fiche de ${currentClient.full_name} et ses mesures seront supprimées définitivement.`, { title: "Supprimer ce client ?", confirmLabel: "Supprimer", danger: true });
+  if (!ok) return;
 
   const { error } = await supabase.from("clients").delete().eq("id", clientId);
   if (error) {
@@ -196,7 +198,8 @@ async function loadPortalAccess() {
   container.querySelectorAll(".link-reject").forEach((b) => b.addEventListener("click", () => reviewLink(b.dataset.id, false)));
   document.getElementById("generate-invite-btn").addEventListener("click", handleGenerateInvite);
 
-  if (c.portal_invite_code) showInviteResult(c.portal_invite_code);
+  const expired = c.portal_invite_expires_at && new Date(c.portal_invite_expires_at) < new Date();
+  if (c.portal_invite_code && !expired) showInviteResult(c.portal_invite_code);
 }
 
 async function reviewLink(requestId, approve) {
@@ -211,7 +214,7 @@ async function reviewLink(requestId, approve) {
 }
 
 async function revokeAccess() {
-  if (!confirm("Retirer l'accès en ligne de ce client ? Il ne verra plus ses commandes chez toi.")) return;
+  if (!(await confirmDialog("Ce client ne verra plus ses commandes ni ses mesures chez toi. Il pourra redemander l'accès.", { title: "Retirer l'accès en ligne ?", confirmLabel: "Retirer l'accès", danger: true }))) return;
   const { data, error } = await supabase.from("clients").update({ user_id: null }).eq("id", clientId).select("*").single();
   if (error) {
     showToast(mapDbError(error), "error");
@@ -235,7 +238,7 @@ function showInviteResult(code) {
 
   document.getElementById("portal-invite-result").innerHTML = `
     <div class="invite-box">
-      <p class="text-sm">Code d'invitation (valable jusqu'à utilisation) :</p>
+      <p class="text-sm">Code d'invitation, à usage unique, valable 30 jours :</p>
       <p class="invite-code">${escapeHtml(code)}</p>
       <p class="text-sm text-muted invite-link">${escapeHtml(link)}</p>
       <div class="button-row">
@@ -325,7 +328,7 @@ async function loadMeasurements() {
           ${index === 0 ? '<span class="badge badge-in_progress">Plus récente</span>' : ""}</strong>
         <span class="text-muted text-sm">${formatDateTime(m.created_at)}</span>
       </div>
-      <dl class="kv-list kv-list-compact">${measurementKvHtml(m, garmentTypes)}</dl>
+      <dl class="measure-grid">${measurementKvHtml(m, garmentTypes)}</dl>
       <div class="button-row">
         <a class="btn btn-secondary btn-sm" href="orders.html?new=1&client=${clientId}&measurement=${m.id}">Commander avec cette mesure</a>
       </div>

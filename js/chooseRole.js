@@ -4,6 +4,7 @@
 import { supabase } from "./supabaseClient.js";
 import { activateCouturierRole, activateClientRole, fetchCurrentProfile, homeForRole, logout } from "./auth.js";
 import { setButtonLoading } from "./utils.js";
+import "./icons.js";
 
 const roleChoice = document.getElementById("role-choice");
 const clientForm = document.getElementById("client-form");

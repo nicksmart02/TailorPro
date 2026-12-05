@@ -6,12 +6,13 @@ import { requireAuth } from "./auth.js";
 import { renderNav } from "./nav.js";
 import {
   escapeHtml, formatDate, formatMoney, invoiceStatusBadge, INVOICE_STATUS_LABELS, todayISO, tableMessageRow,
-  PAYMENT_METHOD_LABELS, showToast,
+  PAYMENT_METHOD_LABELS, showToast, fetchAll, nameCell, dateToISO,
 } from "./utils.js";
 
 let currentProfile = null;
 let currentRows = [];
 let currentPayments = [];
+let loadToken = 0;
 
 const fromDateInput = document.getElementById("from-date");
 const toDateInput = document.getElementById("to-date");
@@ -28,7 +29,6 @@ async function init() {
   renderNav(currentProfile, "reports");
 
   setRange("month");
-  await loadReport();
 
   document.getElementById("report-filters").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -42,12 +42,13 @@ async function init() {
   );
   document.getElementById("export-excel-btn").addEventListener("click", exportExcel);
   document.getElementById("export-pdf-btn").addEventListener("click", () => window.print());
+  await loadReport();
 }
 
 function setRange(range) {
   const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const iso = dateToISO;
+  document.querySelectorAll("[data-range]").forEach((b) => b.classList.toggle("is-active", b.dataset.range === range));
   let from;
   if (range === "month") from = new Date(now.getFullYear(), now.getMonth(), 1);
   else if (range === "last-month") {
@@ -73,29 +74,35 @@ async function loadReport() {
   const { from, to } = periodBounds();
 
   if (from && to && from > to) {
+    currentRows = [];
+    currentPayments = [];
+    renderSummary();
     tableBody.innerHTML = tableMessageRow(8, "La date de début doit précéder la date de fin.", "error");
     return;
   }
 
-  let query = supabase
-    .from("invoices")
-    .select(`
-      id, invoice_number, amount_total, amount_paid, status, issued_at,
-      orders!inner ( order_number, status, garment_description, clients ( full_name, phone ) )
-    `)
-    .order("issued_at", { ascending: false })
-    .limit(5000);
+  const invoicesQuery = () => {
+    let query = supabase
+      .from("invoices")
+      .select("id, invoice_number, amount_total, amount_paid, status, issued_at, orders!inner(order_number, status, garment_description, clients(full_name, phone))")
+      .order("issued_at", { ascending: false })
+      .order("id");
+    if (from) query = query.gte("issued_at", from);
+    if (to) query = query.lte("issued_at", to);
+    if (statusFilter.value) query = query.eq("status", statusFilter.value);
+    if (!includeCancelled.checked) query = query.neq("orders.status", "cancelled");
+    return query;
+  };
+  const paymentsQuery = () => {
+    let query = supabase.from("payments").select("amount, payment_method, paid_at, invoices(invoice_number)").order("paid_at").order("id");
+    if (from) query = query.gte("paid_at", from);
+    if (to) query = query.lte("paid_at", to);
+    return query;
+  };
 
-  if (from) query = query.gte("issued_at", from);
-  if (to) query = query.lte("issued_at", to);
-  if (statusFilter.value) query = query.eq("status", statusFilter.value);
-  if (!includeCancelled.checked) query = query.neq("orders.status", "cancelled");
-
-  let paymentsQuery = supabase.from("payments").select("amount, payment_method, paid_at").limit(10000);
-  if (from) paymentsQuery = paymentsQuery.gte("paid_at", from);
-  if (to) paymentsQuery = paymentsQuery.lte("paid_at", to);
-
-  const [{ data, error }, payments] = await Promise.all([query, paymentsQuery]);
+  const token = ++loadToken;
+  const [{ data, error }, payments] = await Promise.all([fetchAll(invoicesQuery), fetchAll(paymentsQuery)]);
+  if (token !== loadToken) return;
 
   if (error) {
     tableBody.innerHTML = tableMessageRow(8, "Erreur de chargement.", "error");
@@ -110,8 +117,10 @@ async function loadReport() {
 }
 
 function renderSummary() {
-  const totalAmount = currentRows.reduce((sum, r) => sum + Number(r.amount_total), 0);
-  const totalPaid = currentRows.reduce((sum, r) => sum + Number(r.amount_paid), 0);
+  // Une commande annulée n'est plus due : elle n'entre pas dans les totaux.
+  const due = currentRows.filter((r) => r.orders?.status !== "cancelled");
+  const totalAmount = due.reduce((sum, r) => sum + Number(r.amount_total), 0);
+  const totalPaid = due.reduce((sum, r) => sum + Number(r.amount_paid), 0);
   const cashed = currentPayments.reduce((sum, p) => sum + Number(p.amount), 0);
 
   const byMethod = {};
@@ -145,12 +154,12 @@ function renderTable() {
       return `
       <tr>
         <td data-label="N° facture"><a class="link-plain" href="invoice-detail.html?id=${inv.id}">${escapeHtml(inv.invoice_number)}</a></td>
-        <td data-label="Client">${escapeHtml(inv.orders?.clients?.full_name || "—")}</td>
+        <td data-label="Client">${nameCell(inv.orders?.clients?.full_name || "—")}</td>
         <td data-label="Commande">${escapeHtml(inv.orders?.order_number || "—")}</td>
         <td data-label="Émise le">${formatDate(inv.issued_at)}</td>
-        <td data-label="Total">${formatMoney(inv.amount_total)}</td>
-        <td data-label="Payé">${formatMoney(inv.amount_paid)}</td>
-        <td data-label="Solde">${formatMoney(remaining)}</td>
+        <td data-label="Total" class="num">${formatMoney(inv.amount_total)}</td>
+        <td data-label="Payé" class="num">${formatMoney(inv.amount_paid)}</td>
+        <td data-label="Solde" class="num">${formatMoney(remaining)}</td>
         <td data-label="Statut">${invoiceStatusBadge(inv.status)}</td>
       </tr>`;
     })
@@ -185,5 +194,17 @@ function exportExcel() {
   worksheet["!cols"] = [14, 24, 14, 14, 24, 12, 14, 14, 14, 18, 10].map((wch) => ({ wch }));
   const workbook = window.XLSX.utils.book_new();
   window.XLSX.utils.book_append_sheet(workbook, worksheet, "Facturation");
+  if (currentPayments.length) {
+    const sheet = window.XLSX.utils.json_to_sheet(
+      currentPayments.map((p) => ({
+        Date: formatDate(p.paid_at),
+        "N° facture": p.invoices?.invoice_number || "",
+        Moyen: PAYMENT_METHOD_LABELS[p.payment_method] || p.payment_method,
+        Montant: Number(p.amount),
+      }))
+    );
+    sheet["!cols"] = [12, 16, 18, 14].map((wch) => ({ wch }));
+    window.XLSX.utils.book_append_sheet(workbook, sheet, "Encaissements");
+  }
   window.XLSX.writeFile(workbook, `tailorflow-facturation-${fromDateInput.value}_au_${toDateInput.value}.xlsx`);
 }

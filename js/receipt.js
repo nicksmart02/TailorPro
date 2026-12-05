@@ -1,10 +1,8 @@
 // =============================================================
-// TAILORFLOW — Reçu de facturation (PNG + gabarit imprimable PDF)
+// TAILORFLOW — Reçu de facturation (PNG, partage et gabarit imprimable PDF)
 // =============================================================
-// Un seul gabarit HTML sert :
-//  - à la capture PNG (html2canvas, chargé en CDN par les pages appelantes)
-//  - à l'impression / export PDF (invoice-detail.html)
-// Le PNG et le PDF ont donc exactement le même rendu.
+// Un seul gabarit HTML sert à l'aperçu, à l'impression / PDF et à la capture
+// PNG (html2canvas) : les trois ont exactement le même rendu.
 
 import { formatMoney, formatDate, escapeHtml, PAYMENT_METHOD_LABELS } from "./utils.js";
 
@@ -25,6 +23,7 @@ export function receiptDataFromInvoice(invoice, establishment = {}, payments = [
     orderNumber: order.order_number || "—",
     issuedAt: invoice.issued_at,
     dueDate: order.due_date,
+    cancelled: order.status === "cancelled",
     clientName: client.full_name || "—",
     clientPhone: client.phone || "—",
     garmentDescription: order.garment_description || "—",
@@ -37,91 +36,111 @@ export function receiptDataFromInvoice(invoice, establishment = {}, payments = [
   };
 }
 
-/** HTML interne du reçu (sans le conteneur de positionnement). */
+/** HTML interne du reçu. Styles en ligne : nécessaires à la capture html2canvas. */
 export function receiptInnerHTML(data) {
   const total = Number(data.totalAmount || 0);
   const paid = Number(data.amountPaid || 0);
   const remaining = Math.max(0, total - paid);
   const isPaid = remaining <= 0;
-  const row = (label, value) =>
-    `<div style="display:flex; justify-content:space-between; gap:12px;"><span>${label}</span><strong style="text-align:right;">${value}</strong></div>`;
+  const row = (label, value, style = "") =>
+    `<div style="display:flex;justify-content:space-between;gap:14px;padding:3px 0;${style}"><span style="color:#5d6180;">${label}</span><strong style="text-align:right;">${value}</strong></div>`;
 
-  const paymentsHtml = (data.payments || []).length
-    ? `<div style="font-size:0.78rem; color:#4b5563; margin-top:8px;">
-        ${data.payments
-          .map((p) => row(`${formatDate(p.paid_at)} · ${escapeHtml(PAYMENT_METHOD_LABELS[p.payment_method] || p.payment_method)}`, formatMoney(p.amount)))
-          .join("")}
-       </div>`
-    : "";
+  const payments = (data.payments || [])
+    .map((p) => row(`${formatDate(p.paid_at)} · ${escapeHtml(PAYMENT_METHOD_LABELS[p.payment_method] || p.payment_method)}`, formatMoney(p.amount), "font-size:12.5px;"))
+    .join("");
+
+  let stamp = isPaid ? ["#0a6249", "#dcf3ea", "Payé intégralement"] : ["#8a5203", "#fdf0d5", `Reste à payer : ${formatMoney(remaining)}`];
+  if (data.cancelled) stamp = ["#5a5670", "#ecebef", "Commande annulée"];
 
   return `
-    <div style="text-align:center; margin-bottom:16px;">
-      <div style="font-size:1.2rem; font-weight:700; color:#234867;">${escapeHtml(data.establishmentName || "TailorFlow")}</div>
-      ${data.establishmentAddress ? `<div style="font-size:0.75rem; color:#4b5563;">${escapeHtml(data.establishmentAddress)}</div>` : ""}
-      ${data.establishmentPhone ? `<div style="font-size:0.75rem; color:#4b5563;">Tél. ${escapeHtml(data.establishmentPhone)}</div>` : ""}
-      <div style="font-size:0.75rem; color:#6b7280; margin-top:4px; text-transform:uppercase; letter-spacing:0.05em;">Reçu de facturation</div>
-    </div>
-    <div style="border-top:1px dashed #999; border-bottom:1px dashed #999; padding:12px 0; margin-bottom:12px; font-size:0.85rem; display:grid; gap:2px;">
-      ${row("N° facture", escapeHtml(data.invoiceNumber))}
-      ${row("N° commande", escapeHtml(data.orderNumber))}
-      ${row("Date", formatDate(data.issuedAt))}
-      ${row("Date de remise", formatDate(data.dueDate))}
-    </div>
-    <div style="font-size:0.85rem; margin-bottom:12px; display:grid; gap:2px;">
-      <div><strong>Client :</strong> ${escapeHtml(data.clientName)}</div>
-      <div><strong>Téléphone :</strong> ${escapeHtml(data.clientPhone)}</div>
-    </div>
-    <div style="font-size:0.85rem; margin-bottom:12px; display:grid; gap:2px;">
-      <div><strong>Article :</strong> ${escapeHtml(data.garmentDescription)}</div>
-      ${data.fabric ? `<div><strong>Tissu :</strong> ${escapeHtml(data.fabric)}</div>` : ""}
-      <div><strong>Quantité :</strong> ${escapeHtml(data.quantity)}</div>
-      <div><strong>Prix unitaire :</strong> ${formatMoney(data.unitPrice)}</div>
-    </div>
-    <div style="border-top:1px dashed #999; padding-top:10px; font-size:0.95rem; display:grid; gap:4px;">
-      ${row("Total", formatMoney(total))}
-      <div style="display:flex; justify-content:space-between; color:#1f9d55;"><span>Montant payé</span><strong>${formatMoney(paid)}</strong></div>
-      ${paymentsHtml}
-      <div style="display:flex; justify-content:space-between; font-size:1.05rem; margin-top:4px; ${isPaid ? "color:#1f9d55;" : "color:#b45309;"}">
-        <span>${isPaid ? "Statut" : "Reste à payer"}</span>
-        <strong>${isPaid ? "PAYÉ INTÉGRALEMENT" : formatMoney(remaining)}</strong>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:16px;border-bottom:3px solid #3d42a8;">
+      <div style="min-width:0;">
+        <div style="font-size:20px;font-weight:800;line-height:1.2;color:#17193f;">${escapeHtml(data.establishmentName || "TailorFlow")}</div>
+        ${data.establishmentAddress ? `<div style="font-size:12.5px;color:#5d6180;margin-top:3px;">${escapeHtml(data.establishmentAddress)}</div>` : ""}
+        ${data.establishmentPhone ? `<div style="font-size:12.5px;color:#5d6180;">Tél. ${escapeHtml(data.establishmentPhone)}</div>` : ""}
+      </div>
+      <div style="text-align:right;white-space:nowrap;">
+        <div style="font-size:12.5px;color:#5d6180;">Reçu de facturation</div>
+        <div style="font-size:15px;font-weight:800;color:#3d42a8;">${escapeHtml(data.invoiceNumber)}</div>
       </div>
     </div>
-    <div style="text-align:center; margin-top:20px; font-size:0.7rem; color:#6b7280;">
-      Merci pour votre confiance · Document généré avec TailorFlow
+    <div style="padding:14px 0;font-size:13.5px;border-bottom:1px solid #e3e5f1;">
+      ${row("Client", escapeHtml(data.clientName))}
+      ${row("Téléphone", escapeHtml(data.clientPhone))}
+      ${row("N° commande", escapeHtml(data.orderNumber))}
+      ${row("Date de commande", formatDate(data.issuedAt))}
+      ${row("Date de remise", formatDate(data.dueDate))}
     </div>
-  `;
+    <div style="padding:14px 0;font-size:13.5px;border-bottom:1px solid #e3e5f1;">
+      <div style="font-weight:800;font-size:14.5px;">${escapeHtml(data.garmentDescription)}</div>
+      ${data.fabric ? `<div style="color:#5d6180;">${escapeHtml(data.fabric)}</div>` : ""}
+      ${row(`${escapeHtml(data.quantity)} × ${formatMoney(data.unitPrice)}`, formatMoney(total))}
+    </div>
+    <div style="padding:14px 0 4px;font-size:14px;">
+      ${row("Total", formatMoney(total), "font-size:16px;")}
+      ${row("Montant payé", formatMoney(paid))}
+      ${payments}
+    </div>
+    <div style="margin-top:12px;padding:13px;border-radius:10px;text-align:center;font-weight:800;font-size:15px;color:${stamp[0]};background:${stamp[1]};">${stamp[2]}</div>
+    <div style="text-align:center;margin-top:16px;font-size:11.5px;color:#5d6180;">Merci pour votre confiance. Reçu établi avec TailorFlow.</div>`;
 }
 
-/**
- * Rend le reçu hors écran, le capture en PNG (html2canvas) et le télécharge.
- * @throws {Error} si html2canvas n'est pas disponible
- */
-export async function generateAndDownloadReceipt(data) {
+/** Capture le reçu en image PNG. */
+async function renderReceiptBlob(data) {
   if (typeof window.html2canvas !== "function") {
     throw new Error("Module de capture indisponible (html2canvas non chargé).");
   }
-
   const wrapper = document.createElement("div");
   wrapper.style.cssText =
-    "position:fixed; top:0; left:-10000px; width:420px; background:#fff; " +
-    "font-family:Arial, Helvetica, sans-serif; color:#1c1f26; padding:28px; border:1px solid #e2e4e9;";
+    "position:fixed;top:0;left:-10000px;width:460px;background:#fff;box-sizing:border-box;" +
+    "font-family:Manrope,'Segoe UI',Arial,sans-serif;line-height:1.5;color:#1b1d36;padding:32px;";
   wrapper.innerHTML = receiptInnerHTML(data);
   document.body.appendChild(wrapper);
-
   try {
+    await document.fonts?.ready;
     const canvas = await window.html2canvas(wrapper, { scale: 2, backgroundColor: "#ffffff", logging: false });
-    const link = document.createElement("a");
-    link.download = `recu-${String(data.invoiceNumber || "facture").replace(/[^\w-]/g, "")}.png`;
-    link.href = canvas.toDataURL("image/png");
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("Capture du reçu impossible.");
+    return blob;
   } finally {
     wrapper.remove();
   }
 }
 
-/** Affiche le gabarit dans un conteneur de la page (impression / export PDF). */
+function receiptFileName(data) {
+  return `recu-${String(data.invoiceNumber || "facture").replace(/[^\w-]/g, "")}.png`;
+}
+
+/** Génère le reçu PNG et le télécharge. */
+export async function generateAndDownloadReceipt(data) {
+  const blob = await renderReceiptBlob(data);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.download = receiptFileName(data);
+  link.href = url;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/** Vrai si l'appareil sait partager une image (WhatsApp, email... sur mobile). */
+export function canShareReceipt() {
+  try {
+    return Boolean(navigator.canShare?.({ files: [new File([""], "r.png", { type: "image/png" })] }));
+  } catch {
+    return false;
+  }
+}
+
+/** Ouvre le partage du téléphone avec l'image du reçu. */
+export async function shareReceipt(data) {
+  const blob = await renderReceiptBlob(data);
+  const file = new File([blob], receiptFileName(data), { type: "image/png" });
+  await navigator.share({ files: [file], title: `Reçu ${data.invoiceNumber}` });
+}
+
+/** Affiche le gabarit dans un conteneur de la page (aperçu + impression / PDF). */
 export function renderPrintableReceipt(containerEl, data) {
   containerEl.innerHTML = receiptInnerHTML(data);
 }

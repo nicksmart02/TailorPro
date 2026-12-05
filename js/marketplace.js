@@ -2,7 +2,8 @@
 // TAILORFLOW — Marketplace : catalogues des ateliers + commande à distance
 // =============================================================
 import { supabase } from "./supabaseClient.js";
-import { requireAnyRole } from "./auth.js";
+import { requireAnyRole, fetchMyClientRecords } from "./auth.js";
+import { icon } from "./icons.js";
 import { renderNav, renderClientNav } from "./nav.js";
 import {
   escapeHtml, formatMoney, formatDate, showToast, openModal, closeModal, debounce, mapDbError, setButtonLoading,
@@ -31,21 +32,21 @@ async function init() {
 
   document.getElementById("marketplace-intro").textContent = isClient
     ? "Parcours les catalogues et commande à distance chez les ateliers où tu as déjà tes mesures."
-    : "Aperçu de la marketplace telle que la voient les clients. Gère tes articles depuis « Catalogue ».";
+    : "Aperçu de la marketplace telle que la voient les clients. Gère tes articles depuis « Mon catalogue ».";
 
-  if (isClient) await loadLinkedEstablishments();
-  await loadCatalog();
 
   searchInput.addEventListener("input", debounce(renderCatalog, 200));
   document.getElementById("close-order-modal").addEventListener("click", () => closeModal("order-modal"));
   document.getElementById("cancel-order-form").addEventListener("click", () => closeModal("order-modal"));
   document.getElementById("remote-order-form").addEventListener("submit", handleSubmitOrder);
   document.getElementById("order-quantity").addEventListener("input", updateOrderTotalPreview);
+  if (isClient) await loadLinkedEstablishments();
+  await loadCatalog();
 }
 
 async function loadLinkedEstablishments() {
-  const { data } = await supabase.from("clients").select("id, owner_id, full_name, phone").eq("user_id", currentProfile.id);
-  linkedClientByOwner = Object.fromEntries((data || []).map((c) => [c.owner_id, c]));
+  const records = await fetchMyClientRecords().catch(() => []);
+  linkedClientByOwner = Object.fromEntries(records.map((c) => [c.owner_id, c]));
 }
 
 async function loadCatalog() {
@@ -86,7 +87,7 @@ function renderCatalog() {
   });
 
   if (!filtered.length) {
-    container.innerHTML = `<div class="empty-state">${search ? "Aucun article ne correspond à ta recherche." : "Aucun article en vitrine pour le moment."}</div>`;
+    container.innerHTML = `<div class="empty-state">${icon("store")}<br>${search ? "Aucun article ne correspond à ta recherche." : "Aucun article en vitrine pour le moment."}</div>`;
     return;
   }
 
@@ -118,11 +119,11 @@ function renderCatalog() {
               ${isLinked ? '<span class="establishment-linked-badge">Tu es client ici</span>' : ""}
               ${isMine ? '<span class="establishment-linked-badge">Ton atelier</span>' : ""}
             </h2>
-            ${est.address ? `<p class="text-muted text-sm">📍 ${escapeHtml(est.address)}</p>` : ""}
+            ${est.address ? `<p class="text-muted text-sm">${icon("pin")} ${escapeHtml(est.address)}</p>` : ""}
           </div>
           <div class="button-row">
-            ${tel ? `<a class="btn btn-secondary btn-sm" href="${tel}">📞 Appeler</a>` : ""}
-            ${wa ? `<a class="btn btn-secondary btn-sm" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+            ${tel ? `<a class="btn btn-secondary btn-sm" href="${tel}">${icon("phone")} Appeler</a>` : ""}
+            ${wa ? `<a class="btn btn-secondary btn-sm" href="${wa}" target="_blank" rel="noopener">${icon("chat")} WhatsApp</a>` : ""}
           </div>
         </div>
         ${
@@ -138,7 +139,7 @@ function renderCatalog() {
               ${
                 item.photo_url
                   ? `<img class="catalog-card-photo" src="${escapeHtml(item.photo_url)}" alt="${escapeHtml(item.name)}" loading="lazy" />`
-                  : `<div class="catalog-card-photo-placeholder" aria-hidden="true">✂️</div>`
+                  : `<div class="catalog-card-photo-placeholder" aria-hidden="true">${icon("shirt")}</div>`
               }
               <div class="catalog-card-body">
                 <strong>${escapeHtml(item.name)}</strong>

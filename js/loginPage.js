@@ -16,8 +16,10 @@ if (session) {
   if (profile) window.location.replace(homeForRole(profile.role));
 }
 
-const params = new URLSearchParams(window.location.search);
-if (params.get("email")) form.email.value = params.get("email");
+try {
+  form.email.value = sessionStorage.getItem("tf-login-email") || form.email.value;
+  sessionStorage.removeItem("tf-login-email");
+} catch { /* stockage indisponible */ }
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();

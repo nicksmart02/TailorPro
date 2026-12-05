@@ -13,6 +13,11 @@ export function homeForRole(role) {
   return "dashboard.html";
 }
 
+/** Dossier de base de l'application (pour les liens envoyés par email). */
+export function appBaseUrl() {
+  return `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}`;
+}
+
 /**
  * Connecte un utilisateur avec email/mot de passe.
  * @returns {Promise<{user: object, profile: object}>}
@@ -21,7 +26,12 @@ export async function login(email, password) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw new Error(mapAuthError(error));
 
-  const profile = await fetchCurrentProfile();
+  let profile;
+  try {
+    profile = await fetchCurrentProfile();
+  } catch {
+    throw new Error("Connexion réussie, mais ton profil n'a pas pu être chargé. Réessaie.");
+  }
   if (!profile.is_active) {
     await supabase.auth.signOut();
     throw new Error("Ce compte a été désactivé. Contacte le support TailorFlow.");
@@ -37,23 +47,24 @@ export async function logout() {
 
 /** Envoie un email de réinitialisation (le lien ramène sur reset-password.html). */
 export async function requestPasswordReset(email) {
-  const base = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}`;
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${base}reset-password.html` });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${appBaseUrl()}reset-password.html` });
   if (error) throw new Error("Impossible d'envoyer l'email de réinitialisation. Réessaie dans quelques minutes.");
 }
 
 /** Définit un nouveau mot de passe (session de récupération active). */
 export async function updatePassword(newPassword) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) throw new Error("Impossible de mettre à jour le mot de passe.");
+  if (!error) return;
+  if (/different from the old/i.test(error.message || "")) throw new Error("Choisis un mot de passe différent de l'ancien.");
+  throw new Error("Impossible de mettre à jour le mot de passe. Redemande un lien si le tien a expiré.");
 }
 
 /** Récupère le profil (table public.profiles) de l'utilisateur connecté. */
 export async function fetchCurrentProfile() {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Aucun utilisateur connecté.");
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Aucun utilisateur connecté.");
 
-  const { data, error } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", user.id).single();
+  const { data, error } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", session.user.id).single();
   if (error) {
     const err = new Error("Impossible de charger le profil utilisateur.");
     err.cause = error;
@@ -74,39 +85,26 @@ export async function fetchSubscription() {
 }
 
 /**
- * Garde des pages de l'espace couturier.
- * Redirige vers la connexion, le choix du rôle, le portail client ou la page
- * d'abonnement selon le cas. Renvoie le profil enrichi de
- * `subscription` et `isPlatformOwner`, ou null si une redirection a lieu.
- *
- * @param {object} [options]
- * @param {boolean} [options.skipBilling] - ne pas exiger d'abonnement actif (page Abonnement)
+ * Garde commune : session valide + compte actif. Renvoie le profil, ou null
+ * si une redirection (ou un écran d'erreur) a pris le relais.
+ * @param {(profile: object) => Promise<string|null>} check - URL de redirection, ou null pour laisser passer
  */
-export async function requireAuth(options = {}) {
+async function guard(check) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) {
-    window.location.href = "login.html";
+    window.location.replace("login.html");
     return null;
   }
-
   try {
     const profile = await fetchCurrentProfile();
     if (!profile.is_active) {
       await supabase.auth.signOut();
-      window.location.href = "login.html";
+      window.location.replace("login.html");
       return null;
     }
-    if (profile.role === "pending" || profile.role === "client") {
-      window.location.href = homeForRole(profile.role);
-      return null;
-    }
-
-    const subscription = await fetchSubscription();
-    profile.subscription = subscription || null;
-    profile.isPlatformOwner = Boolean(subscription?.is_platform_owner);
-
-    if (!options.skipBilling && !subscription?.has_access) {
-      window.location.href = "subscription.html";
+    const redirect = await check(profile);
+    if (redirect) {
+      window.location.replace(redirect);
       return null;
     }
     return profile;
@@ -116,63 +114,37 @@ export async function requireAuth(options = {}) {
   }
 }
 
-/** Garde des pages du portail client (rôle « client »). */
-export async function requireClientAuth() {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) {
-    window.location.href = "login.html";
-    return null;
-  }
-
-  try {
-    const profile = await fetchCurrentProfile();
-    if (!profile.is_active) {
-      await supabase.auth.signOut();
-      window.location.href = "login.html";
-      return null;
-    }
-    if (profile.role !== "client") {
-      window.location.href = homeForRole(profile.role);
-      return null;
-    }
-    return profile;
-  } catch (err) {
-    handleGuardError(err);
-    return null;
-  }
+async function attachSubscription(profile) {
+  profile.subscription = (await fetchSubscription()) || null;
+  profile.isPlatformOwner = Boolean(profile.subscription?.is_platform_owner);
 }
 
 /**
- * Garde « tout utilisateur connecté » (marketplace) : renvoie le profil,
- * enrichi de l'abonnement pour les couturiers.
+ * Garde des pages de l'espace couturier. Renvoie le profil enrichi de
+ * `subscription` et `isPlatformOwner`.
+ * @param {object} [options]
+ * @param {boolean} [options.skipBilling] - ne pas exiger d'abonnement actif (page Abonnement)
  */
-export async function requireAnyRole() {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) {
-    window.location.href = "login.html";
+export function requireAuth(options = {}) {
+  return guard(async (profile) => {
+    if (profile.role === "pending" || profile.role === "client") return homeForRole(profile.role);
+    await attachSubscription(profile);
+    return !options.skipBilling && !profile.subscription?.has_access ? "subscription.html" : null;
+  });
+}
+
+/** Garde des pages du portail client (rôle « client »). */
+export function requireClientAuth() {
+  return guard(async (profile) => (profile.role !== "client" ? homeForRole(profile.role) : null));
+}
+
+/** Garde « tout utilisateur connecté » (marketplace). */
+export function requireAnyRole() {
+  return guard(async (profile) => {
+    if (profile.role === "pending") return "choose-role.html";
+    if (profile.role !== "client") await attachSubscription(profile);
     return null;
-  }
-  try {
-    const profile = await fetchCurrentProfile();
-    if (!profile.is_active) {
-      await supabase.auth.signOut();
-      window.location.href = "login.html";
-      return null;
-    }
-    if (profile.role === "pending") {
-      window.location.href = "choose-role.html";
-      return null;
-    }
-    if (profile.role !== "client") {
-      const subscription = await fetchSubscription();
-      profile.subscription = subscription || null;
-      profile.isPlatformOwner = Boolean(subscription?.is_platform_owner);
-    }
-    return profile;
-  } catch (err) {
-    handleGuardError(err);
-    return null;
-  }
+  });
 }
 
 /**
@@ -181,11 +153,9 @@ export async function requireAnyRole() {
  */
 function handleGuardError(err) {
   console.error(err);
-  const cause = err?.cause;
-  const outdated = isSchemaOutdatedError(cause);
   renderFatalScreen(
-    outdated
-      ? "La base de données doit être mise à jour (migration 023). Exécute sql/023_hardening_and_saas_v3.sql dans Supabase, puis recharge la page."
+    isSchemaOutdatedError(err?.cause)
+      ? "La base de données doit être mise à jour. Exécute les migrations sql/023 puis sql/024 dans Supabase, puis recharge la page."
       : "Impossible de charger ton espace pour le moment. Vérifie ta connexion internet puis recharge la page."
   );
 }
@@ -193,14 +163,15 @@ function handleGuardError(err) {
 /** Remplace le contenu de la page par un message d'erreur et un bouton de déconnexion. */
 export function renderFatalScreen(message) {
   document.body.innerHTML = `
-    <div class="login-page">
+    <main class="login-page">
       <div class="login-card" role="alert">
-        <h1>TailorFlow</h1>
+        <div class="auth-brand"><img src="assets/img/logo.svg" alt="TailorFlow" /></div>
+        <h1>Un instant…</h1>
         <p class="subtitle">${escapeHtml(message)}</p>
-        <button class="btn btn-primary btn-block" id="fatal-reload">Recharger</button>
-        <button class="btn btn-secondary btn-block" id="fatal-logout" style="margin-top:8px;">Se déconnecter</button>
+        <button class="btn btn-primary btn-block" id="fatal-reload" type="button">Recharger</button>
+        <button class="btn btn-secondary btn-block" id="fatal-logout" type="button">Se déconnecter</button>
       </div>
-    </div>`;
+    </main>`;
   document.getElementById("fatal-reload").addEventListener("click", () => window.location.reload());
   document.getElementById("fatal-logout").addEventListener("click", logout);
 }
@@ -232,17 +203,26 @@ export async function relinkClientByPhone() {
 /** Rattache le compte client connecté à une fiche via un code d'invitation. */
 export async function claimInviteCode(code) {
   const { error } = await supabase.rpc("claim_client_invite", { p_code: code.trim().toUpperCase() });
-  if (error) throw new Error(mapDbError(error, "Code d'invitation invalide ou déjà utilisé."));
+  if (error) throw new Error(mapDbError(error, "Code d'invitation invalide, expiré ou déjà utilisé."));
+}
+
+/** Fiches client du compte connecté, chez tous ses ateliers. */
+export async function fetchMyClientRecords() {
+  const { data, error } = await supabase.rpc("my_client_records");
+  if (error) throw error;
+  return data || [];
 }
 
 /** Traduit les erreurs Supabase Auth en français. */
 export function mapAuthError(error) {
   const msg = error?.message || "";
+  const lower = msg.toLowerCase();
   if (msg.includes("Invalid login credentials")) return "Email ou mot de passe incorrect.";
   if (msg.includes("Email not confirmed")) return "Confirme ton email (lien reçu par mail) avant de te connecter.";
   if (msg.includes("already registered") || msg.includes("already been registered")) return "Un compte existe déjà avec cet email.";
   if (msg.includes("Password should be")) return "Mot de passe trop faible (8 caractères minimum).";
-  if (msg.toLowerCase().includes("rate limit")) return "Trop de tentatives. Patiente quelques minutes.";
-  if (msg.includes("Failed to fetch")) return "Connexion impossible. Vérifie ta connexion internet.";
+  if (lower.includes("invalid") && lower.includes("email")) return "Cette adresse email n'est pas valide.";
+  if (lower.includes("rate limit") || lower.includes("security purposes")) return "Trop de tentatives. Patiente quelques minutes.";
+  if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) return "Connexion impossible. Vérifie ta connexion internet.";
   return "Une erreur est survenue. Réessaie.";
 }

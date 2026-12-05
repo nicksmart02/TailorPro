@@ -41,6 +41,11 @@ form.addEventListener("submit", async (e) => {
     setButtonLoading(submitBtn, false);
     return;
   }
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    errorEl.textContent = "Un compte existe déjà avec cet email. Utilise « Ajouter ce code à mon compte » ci-dessous.";
+    setButtonLoading(submitBtn, false);
+    return;
+  }
 
   // Confirmation email activée : pas encore de session, l'activation se fera au retour du lien.
   if (!data.session) {
@@ -56,7 +61,9 @@ form.addEventListener("submit", async (e) => {
     await claimInviteCode(code);
     window.location.href = "client-portal.html";
   } catch (err) {
-    errorEl.textContent = `${err.message} Ton compte est créé : demande un nouveau code à ton couturier.`;
-    setButtonLoading(submitBtn, false);
+    // Le compte existe désormais : recréer un compte avec le même email échouerait.
+    form.innerHTML = `
+      <div class="banner banner-warning"><span>${escapeHtml(err.message)} Ton compte est bien créé : corrige le code, ou demande-en un nouveau à ton couturier.</span></div>
+      <a class="btn btn-primary btn-block" href="client-activate.html?code=${encodeURIComponent(code)}">Saisir le code à nouveau</a>`;
   }
 });

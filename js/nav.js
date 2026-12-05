@@ -1,8 +1,9 @@
 // =============================================================
-// TAILORFLOW — Barre de navigation (couturier et client)
+// TAILORFLOW — Navigation : barre latérale, barre haute et basse (mobile)
 // =============================================================
 import { logout } from "./auth.js";
-import { escapeHtml, daysUntil } from "./utils.js";
+import { icon, hydrateIcons } from "./icons.js";
+import { escapeHtml, daysUntil, initials } from "./utils.js";
 import { TRIAL_WARNING_DAYS } from "./config.js";
 
 const ROLE_LABELS = {
@@ -20,104 +21,146 @@ const ROLE_LABELS = {
  * @param {string} activePage - clé de la page active
  */
 export function renderNav(profile, activePage) {
-  const links = [
-    { key: "dashboard", href: "dashboard.html", label: "Tableau de bord" },
-    { key: "clients", href: "clients.html", label: "Clients" },
-    { key: "orders", href: "orders.html", label: "Commandes" },
-    { key: "invoices", href: "invoices.html", label: "Facturation" },
-    { key: "reports", href: "reports.html", label: "Rapports" },
-    { key: "garments", href: "garment-types.html", label: "Vêtements" },
-    { key: "catalog", href: "catalog-manage.html", label: "Catalogue" },
-    { key: "marketplace", href: "marketplace.html", label: "Marketplace" },
-    { key: "subscription", href: "subscription.html", label: "Abonnement", hidden: profile.isPlatformOwner },
-    { key: "settings", href: "settings.html", label: profile.isPlatformOwner ? "Administration" : "Paramètres" },
-  ].filter((l) => !l.hidden);
-
   const sub = profile.subscription;
-  let planBadge = "";
-  if (!profile.isPlatformOwner && sub?.status === "trial") {
+  let badge = "";
+  if (!profile.isPlatformOwner && sub?.status === "trial" && sub.has_access) {
     const days = daysUntil(sub.trial_ends_at);
-    const urgent = days <= TRIAL_WARNING_DAYS;
-    planBadge = `<a class="nav-trial-badge ${urgent ? "nav-trial-badge-urgent" : ""}" href="subscription.html" title="Période d'essai">Essai : ${days} j</a>`;
+    badge = `<a class="nav-trial-badge ${days <= TRIAL_WARNING_DAYS ? "nav-trial-badge-urgent" : ""}" href="subscription.html">${icon("star")} Essai gratuit : ${days} j</a>`;
   }
 
   mountNav({
-    brand: profile.establishment_name,
-    links,
+    establishment: profile.establishment_name || "Mon atelier",
+    groups: [
+      { links: [{ key: "dashboard", href: "dashboard.html", label: "Tableau de bord", icon: "home" }] },
+      {
+        title: "Atelier",
+        links: [
+          { key: "clients", href: "clients.html", label: "Clients", icon: "users" },
+          { key: "orders", href: "orders.html", label: "Commandes", icon: "scissors" },
+          { key: "planning", href: "planning.html", label: "Planning", icon: "calendar" },
+          { key: "garments", href: "garment-types.html", label: "Types de vêtements", icon: "ruler" },
+        ],
+      },
+      {
+        title: "Argent",
+        links: [
+          { key: "invoices", href: "invoices.html", label: "Facturation", icon: "receipt" },
+          { key: "reports", href: "reports.html", label: "Rapports", icon: "chart" },
+        ],
+      },
+      {
+        title: "Vitrine",
+        links: [
+          { key: "catalog", href: "catalog-manage.html", label: "Mon catalogue", icon: "grid" },
+          { key: "marketplace", href: "marketplace.html", label: "Marketplace", icon: "store" },
+        ],
+      },
+      {
+        title: "Compte",
+        links: [
+          ...(profile.isPlatformOwner ? [] : [{ key: "subscription", href: "subscription.html", label: "Abonnement", icon: "wallet" }]),
+          { key: "settings", href: "settings.html", label: profile.isPlatformOwner ? "Administration" : "Paramètres", icon: "settings" },
+          { key: "help", href: "aide.html", label: "Aide", icon: "help" },
+        ],
+      },
+    ],
+    bottom: [
+      { key: "dashboard", href: "dashboard.html", label: "Accueil", icon: "home" },
+      { key: "clients", href: "clients.html", label: "Clients", icon: "users" },
+      { key: "new", href: "orders.html?new=1", label: "Commande", icon: "plus", add: true },
+      { key: "planning", href: "planning.html", label: "Planning", icon: "calendar" },
+    ],
     activePage,
     userName: profile.full_name,
     roleLabel: profile.isPlatformOwner ? "Propriétaire" : ROLE_LABELS[profile.role] || profile.role,
-    extra: planBadge,
+    badge,
   });
 }
 
 /** Navigation du portail client (portail + marketplace). */
 export function renderClientNav(profile, activePage) {
   mountNav({
-    brand: "espace client",
-    links: [
-      { key: "portal", href: "client-portal.html", label: "Mon espace" },
-      { key: "marketplace", href: "marketplace.html", label: "Découvrir des couturiers" },
+    establishment: "Espace client",
+    groups: [
+      {
+        links: [
+          { key: "portal", href: "client-portal.html", label: "Mon espace", icon: "home" },
+          { key: "marketplace", href: "marketplace.html", label: "Découvrir des couturiers", icon: "store" },
+          { key: "help", href: "aide.html#clients", label: "Aide", icon: "help" },
+        ],
+      },
+    ],
+    bottom: [
+      { key: "portal", href: "client-portal.html", label: "Mon espace", icon: "home" },
+      { key: "marketplace", href: "marketplace.html", label: "Couturiers", icon: "store" },
     ],
     activePage,
     userName: profile.full_name,
     roleLabel: ROLE_LABELS.client,
-    extra: "",
+    badge: "",
   });
 }
 
-function mountNav({ brand, links, activePage, userName, roleLabel, extra }) {
+function mountNav({ establishment, groups, bottom, activePage, userName, roleLabel, badge }) {
   const nav = document.getElementById("app-nav");
   if (!nav) return;
-
-  const brandLabel = brand
-    ? `TailorFlow <span class="nav-brand-establishment">${escapeHtml(brand)}</span>`
-    : "TailorFlow";
+  const home = groups[0].links[0].href;
+  const current = (key) => (key === activePage ? 'class="active" aria-current="page"' : "");
 
   nav.innerHTML = `
-    <a class="nav-brand" href="${links[0].href}">${brandLabel}</a>
-    <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav-collapsible">☰</button>
-    <div class="nav-collapsible" id="nav-collapsible">
-      <ul class="nav-links">
-        ${links
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <div class="topbar">
+      <a href="${home}" aria-label="TailorFlow, accueil"><img src="assets/img/logo-blanc.svg" alt="TailorFlow" /></a>
+      <span class="topbar-title">${escapeHtml(establishment)}</span>
+    </div>
+    <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Fermer le menu"></button>
+    <div class="sidebar" id="sidebar">
+      <a class="sidebar-brand" href="${home}" aria-label="TailorFlow, accueil"><img src="assets/img/logo-blanc.svg" alt="TailorFlow" /></a>
+      <div class="sidebar-establishment">${icon("scissors")}<span>${escapeHtml(establishment)}</span></div>
+      <ul class="sidebar-links">
+        ${groups
           .map(
-            (l) => `<li><a href="${l.href}" class="${l.key === activePage ? "active" : ""}" ${l.key === activePage ? 'aria-current="page"' : ""}>${escapeHtml(l.label)}</a></li>`
+            (g) =>
+              (g.title ? `<li class="sidebar-group">${escapeHtml(g.title)}</li>` : "") +
+              g.links.map((l) => `<li><a href="${l.href}" ${current(l.key)}>${icon(l.icon)} ${escapeHtml(l.label)}</a></li>`).join("")
           )
           .join("")}
       </ul>
-      <div class="nav-user">
-        ${extra}
-        <span class="nav-user-name">${escapeHtml(userName || "")}</span>
-        <span class="nav-user-role">${escapeHtml(roleLabel || "")}</span>
-        <button id="logout-btn" class="btn-logout" type="button">Déconnexion</button>
+      <div class="sidebar-footer">
+        ${badge}
+        <div class="sidebar-user">
+          <span class="avatar avatar-dark" aria-hidden="true">${escapeHtml(initials(userName))}</span>
+          <div>
+            <div class="sidebar-user-name">${escapeHtml(userName || "")}</div>
+            <div class="sidebar-user-role">${escapeHtml(roleLabel || "")}</div>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn-logout" type="button">${icon("logout")} Déconnexion</button>
       </div>
     </div>
-  `;
+    <div class="bottom-nav">
+      ${bottom
+        .map((l) => `<a href="${l.href}" class="${l.add ? "bottom-nav-add" : ""} ${l.key === activePage ? "active" : ""}" ${l.key === activePage ? 'aria-current="page"' : ""}>${icon(l.icon)}${escapeHtml(l.label)}</a>`)
+        .join("")}
+      <button id="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar">${icon("menu")}Menu</button>
+    </div>`;
+
+  document.querySelector("main")?.setAttribute("id", "main");
+  hydrateIcons();
 
   document.getElementById("logout-btn").addEventListener("click", logout);
-
-  const toggleBtn = document.getElementById("nav-toggle");
-  const collapsible = document.getElementById("nav-collapsible");
-
+  const toggle = document.getElementById("nav-toggle");
   const setOpen = (open) => {
-    collapsible.classList.toggle("nav-open", open);
-    toggleBtn.setAttribute("aria-expanded", String(open));
-    toggleBtn.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
-    toggleBtn.textContent = open ? "✕" : "☰";
+    document.body.classList.toggle("drawer-active", open);
+    toggle.setAttribute("aria-expanded", String(open));
   };
-
-  toggleBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    setOpen(!collapsible.classList.contains("nav-open"));
-  });
-  collapsible.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setOpen(false)));
-  document.addEventListener("click", (e) => {
-    if (collapsible.classList.contains("nav-open") && !nav.contains(e.target)) setOpen(false);
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && collapsible.classList.contains("nav-open")) setOpen(false);
-  });
-  window.addEventListener("resize", () => {
-    if (window.innerWidth > 1100) setOpen(false);
-  });
+  toggle.addEventListener("click", () => setOpen(!document.body.classList.contains("drawer-active")));
+  document.getElementById("sidebar-backdrop").addEventListener("click", () => setOpen(false));
+  if (!mountNav.keyBound) {
+    mountNav.keyBound = true;
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") document.body.classList.remove("drawer-active");
+    });
+  }
+  nav.querySelector(".sidebar-links .active")?.scrollIntoView({ block: "nearest" });
 }

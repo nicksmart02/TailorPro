@@ -4,7 +4,8 @@
 import { supabase } from "./supabaseClient.js";
 import { requireAuth } from "./auth.js";
 import { renderNav } from "./nav.js";
-import { escapeHtml, formatMoney, showToast, openModal, closeModal, mapDbError, setButtonLoading } from "./utils.js";
+import { icon } from "./icons.js";
+import { escapeHtml, formatMoney, showToast, openModal, closeModal, mapDbError, setButtonLoading, confirmDialog } from "./utils.js";
 
 const BUCKET = "catalog-photos";
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -16,6 +17,7 @@ let items = [];
 let editingItem = null;
 let selectedPhotoFile = null;
 let removePhoto = false;
+let previewUrl = null;
 
 const grid = document.getElementById("catalog-items-grid");
 const itemForm = document.getElementById("item-form");
@@ -30,7 +32,6 @@ async function init() {
   if (!currentProfile) return;
   renderNav(currentProfile, "catalog");
 
-  await loadItems();
 
   document.getElementById("new-item-btn").addEventListener("click", () => openItemModal());
   document.getElementById("close-item-modal").addEventListener("click", () => closeModal("item-modal"));
@@ -43,6 +44,7 @@ async function init() {
     showPreview(null);
   });
   itemForm.addEventListener("submit", handleSubmitItem);
+  await loadItems();
 }
 
 async function loadItems() {
@@ -62,7 +64,7 @@ async function loadItems() {
     `${items.length} article${items.length > 1 ? "s" : ""} · ${items.filter((i) => i.is_active).length} visible(s) dans la marketplace`;
 
   if (!items.length) {
-    grid.innerHTML = `<div class="empty-state">Aucun article pour le moment. Ajoute ton premier modèle avec une photo : il sera visible par tes clients dans la marketplace.</div>`;
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${icon("grid")}<br>Aucun article pour le moment. Ajoute ton premier modèle avec une photo : il sera visible par tes clients dans la marketplace.</div>`;
     return;
   }
 
@@ -73,7 +75,7 @@ async function loadItems() {
       ${
         item.photo_url
           ? `<img class="catalog-card-photo" src="${escapeHtml(item.photo_url)}" alt="${escapeHtml(item.name)}" loading="lazy" />`
-          : `<div class="catalog-card-photo-placeholder" aria-hidden="true">✂️</div>`
+          : `<div class="catalog-card-photo-placeholder" aria-hidden="true">${icon("shirt")}</div>`
       }
       <div class="catalog-card-body">
         <strong>${escapeHtml(item.name)}</strong>
@@ -146,7 +148,9 @@ async function handlePhotoSelected() {
     return;
   }
   removePhoto = false;
-  showPreview(URL.createObjectURL(selectedPhotoFile));
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = URL.createObjectURL(selectedPhotoFile);
+  showPreview(previewUrl);
 }
 
 /** Réduit une image trop grande (JPEG qualité 0,85) ; renvoie le fichier d'origine sinon. */
@@ -237,7 +241,8 @@ async function handleSubmitItem(e) {
 }
 
 async function deleteItem(item) {
-  if (!item || !confirm(`Supprimer l'article « ${item.name} » du catalogue ?`)) return;
+  if (!item) return;
+  if (!(await confirmDialog("L'article disparaîtra de ton catalogue et de la marketplace.", { title: `Supprimer « ${item.name} » ?`, confirmLabel: "Supprimer", danger: true }))) return;
 
   const { error } = await supabase.from("catalog_items").delete().eq("id", item.id);
   if (error) {

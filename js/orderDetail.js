@@ -7,8 +7,9 @@ import { renderNav } from "./nav.js";
 import {
   escapeHtml, formatDate, formatDateTime, formatMoney, showToast, orderStatusBadge, isOrderLate,
   invoiceStatusBadge, measurementGarmentLabel, measurementKvHtml, mapDbError, openModal, closeModal,
-  setButtonLoading, ORDER_STATUS_LABELS, telHref, whatsappHref,
+  setButtonLoading, ORDER_STATUS_LABELS, telHref, whatsappHref, confirmDialog,
 } from "./utils.js";
+import { icon } from "./icons.js";
 
 const params = new URLSearchParams(window.location.search);
 const orderId = params.get("id");
@@ -30,13 +31,13 @@ async function init() {
   const { data: types } = await supabase.from("garment_types").select("key, label, fields");
   garmentTypes = types || [];
 
-  await loadOrder();
 
   document.getElementById("edit-order-btn").addEventListener("click", openEditModal);
   document.getElementById("close-edit-modal").addEventListener("click", () => closeModal("edit-modal"));
   document.getElementById("cancel-edit-form").addEventListener("click", () => closeModal("edit-modal"));
   document.getElementById("edit-form").addEventListener("submit", handleSaveOrder);
   document.getElementById("delete-order-btn").addEventListener("click", handleDeleteOrder);
+  await loadOrder();
 }
 
 async function loadOrder() {
@@ -94,8 +95,11 @@ function renderOrder() {
 
   const m = o.measurements;
   document.getElementById("order-measurement-info").innerHTML = m
-    ? `<dt>Type de vêtement</dt><dd>${escapeHtml(measurementGarmentLabel(m, garmentTypes))} (v${m.version})</dd>${measurementKvHtml(m, garmentTypes)}`
-    : `<dt>Mesure</dt><dd>—</dd>`;
+    ? measurementKvHtml(m, garmentTypes)
+    : `<div><dt>Mesure</dt><dd>—</dd></div>`;
+  document.getElementById("order-measurement-title").textContent = m
+    ? `${measurementGarmentLabel(m, garmentTypes)}, version ${m.version}`
+    : "Fiche de mesure";
 
   renderStatusActions();
   renderInvoiceSection();
@@ -106,11 +110,19 @@ function renderStatusActions() {
   const container = document.getElementById("status-actions");
   const o = currentOrder;
 
-  if (o.status === "delivered" || o.status === "cancelled") {
+  if (o.status === "delivered") {
     card.style.display = "none";
     return;
   }
   card.style.display = "";
+
+  if (o.status === "cancelled") {
+    document.getElementById("status-steps").innerHTML = "";
+    container.innerHTML = `<p class="text-muted" style="margin:0;flex:1 1 260px;">Cette commande est annulée.</p>
+      <button class="btn btn-secondary" id="reopen-order-btn" type="button">Rouvrir la commande</button>`;
+    document.getElementById("reopen-order-btn").addEventListener("click", (e) => updateStatus("pending", e.currentTarget));
+    return;
+  }
 
   // Frise des étapes
   const currentIndex = STATUS_FLOW.indexOf(o.status);
@@ -136,14 +148,22 @@ function renderStatusActions() {
         (unpaid && invoice ? `Reste à payer : ${formatMoney(invoice.amount_total - invoice.amount_paid)}. ` : "") +
         `${currentProfile.establishment_name || ""}`
     );
-    if (wa) html += `<a class="btn btn-secondary" href="${wa}" target="_blank" rel="noopener">💬 Prévenir le client</a>`;
+    if (wa) html += `<a class="btn btn-whatsapp" href="${wa}" target="_blank" rel="noopener">${icon("chat")} Prévenir le client</a>`;
   }
   html += `<button class="btn btn-danger-outline" id="cancel-order-btn" type="button">Annuler la commande</button>`;
   container.innerHTML = html;
 
   document.getElementById("advance-status-btn")?.addEventListener("click", (e) => updateStatus(nextStatus, e.currentTarget));
-  document.getElementById("cancel-order-btn").addEventListener("click", (e) => {
-    if (confirm("Confirmer l'annulation de cette commande ?")) updateStatus("cancelled", e.currentTarget);
+  document.getElementById("cancel-order-btn").addEventListener("click", async (e) => {
+    const button = e.currentTarget;
+    const paid = Number(invoice?.amount_paid || 0);
+    const ok = await confirmDialog(
+      paid > 0
+        ? `Le client a déjà versé ${formatMoney(paid)}. Après l'annulation, supprime ce paiement depuis la facture si tu le rembourses.`
+        : "La commande sera annulée. Elle restera visible dans l'historique.",
+      { title: "Annuler cette commande ?", confirmLabel: "Annuler la commande", cancelLabel: "Retour", danger: true }
+    );
+    if (ok) updateStatus("cancelled", button);
   });
 }
 
@@ -171,6 +191,11 @@ async function updateStatus(newStatus, button) {
   await loadOrder();
 }
 
+function paidPercent(invoice) {
+  const total = Number(invoice.amount_total);
+  return total > 0 ? Math.min(100, Math.round((Number(invoice.amount_paid) / total) * 100)) : 100;
+}
+
 function renderInvoiceSection() {
   const container = document.getElementById("invoice-section");
   const invoice = invoiceOf(currentOrder);
@@ -190,7 +215,8 @@ function renderInvoiceSection() {
       <div><div class="text-muted text-sm">Payé</div><strong class="text-success">${formatMoney(invoice.amount_paid)}</strong></div>
       <div><div class="text-muted text-sm">Reste à payer</div><strong class="${remaining > 0 ? "text-warning" : ""}">${formatMoney(remaining)}</strong></div>
       <a class="btn btn-secondary" href="invoice-detail.html?id=${invoice.id}">Voir la facture</a>
-    </div>`;
+    </div>
+    <div class="payment-progress" role="img" aria-label="Payé à ${paidPercent(invoice)} %"><span style="width:${paidPercent(invoice)}%"></span></div>`;
 }
 
 // ---------------------------------------------------------------
@@ -198,6 +224,7 @@ function renderInvoiceSection() {
 // ---------------------------------------------------------------
 
 async function openEditModal() {
+  if (!currentOrder) return;
   const form = document.getElementById("edit-form");
   const o = currentOrder;
   form.garment_description.value = o.garment_description;
@@ -207,6 +234,10 @@ async function openEditModal() {
   form.due_date.value = o.due_date;
   document.getElementById("edit-form-error").textContent = "";
 
+  // Enregistrement possible une fois les fiches de mesure chargées.
+  const submitBtn = form.querySelector("button[type=submit]");
+  submitBtn.disabled = true;
+  openModal("edit-modal");
   const { data: measurements } = await supabase
     .from("measurements")
     .select("id, garment_type, garment_label, version, created_at")
@@ -221,7 +252,7 @@ async function openEditModal() {
 
   const paid = invoiceOf(o)?.amount_paid || 0;
   document.getElementById("edit-paid-hint").textContent = paid > 0 ? `Déjà payé : ${formatMoney(paid)} — le nouveau total ne peut pas être inférieur.` : "";
-  openModal("edit-modal");
+  submitBtn.disabled = false;
 }
 
 async function handleSaveOrder(e) {
@@ -264,7 +295,9 @@ async function handleSaveOrder(e) {
 }
 
 async function handleDeleteOrder() {
-  if (!confirm(`Supprimer définitivement la commande ${currentOrder.order_number} et sa facture ?`)) return;
+  if (!currentOrder) return;
+  const ok = await confirmDialog(`La commande ${currentOrder.order_number} et sa facture seront supprimées définitivement.`, { title: "Supprimer cette commande ?", confirmLabel: "Supprimer", danger: true });
+  if (!ok) return;
 
   const { error, count } = await supabase.from("orders").delete({ count: "exact" }).eq("id", orderId);
   if (error || count === 0) {

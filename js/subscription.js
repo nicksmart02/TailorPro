@@ -8,6 +8,7 @@ import {
   escapeHtml, formatDate, formatMoney, showToast, daysUntil, mapDbError, setButtonLoading, tableMessageRow,
 } from "./utils.js";
 import { PLANS, MOBILE_MONEY, SUPPORT } from "./config.js";
+import { icon } from "./icons.js";
 
 const REQUEST_STATUS = {
   pending: { label: "En attente de validation", cls: "badge-in_progress" },
@@ -17,7 +18,6 @@ const REQUEST_STATUS = {
 
 let currentProfile = null;
 let selectedPlan = null;
-let selectedOperator = null;
 let hasPendingRequest = false;
 
 const instructionsCard = document.getElementById("payment-instructions-card");
@@ -106,7 +106,6 @@ function selectPlan(planKey) {
     return;
   }
   selectedPlan = planKey;
-  selectedOperator = null;
   const plan = PLANS[planKey];
 
   document.querySelectorAll(".plan-card").forEach((c) => c.classList.toggle("plan-selected", c.dataset.plan === planKey));
@@ -117,13 +116,12 @@ function selectPlan(planKey) {
   document.getElementById("operator-buttons").innerHTML = Object.entries(MOBILE_MONEY)
     .map(
       ([key, op]) =>
-        `<a class="btn btn-operator btn-operator-${key}" data-operator="${key}" href="tel:${encodeURIComponent(op.buildCode(plan.amount))}">📱 Payer avec ${escapeHtml(op.label)}</a>`
+        `<a class="btn btn-operator btn-operator-${key}" data-operator="${key}" href="tel:${encodeURIComponent(op.buildCode(plan.amount))}">${icon("phone")} Payer avec ${escapeHtml(op.label)}</a>`
     )
     .join("");
   document.querySelectorAll("[data-operator]").forEach((link) =>
     link.addEventListener("click", () => {
-      selectedOperator = link.dataset.operator;
-      requestForm.operator.value = selectedOperator;
+      requestForm.operator.value = link.dataset.operator;
     })
   );
 
@@ -135,7 +133,6 @@ function selectPlan(planKey) {
 
 function resetSelection() {
   selectedPlan = null;
-  selectedOperator = null;
   instructionsCard.hidden = true;
   document.querySelectorAll(".plan-card").forEach((c) => c.classList.remove("plan-selected"));
 }

@@ -20,6 +20,9 @@ async function activate(code) {
     window.location.href = "client-portal.html";
   } catch (err) {
     errorEl.textContent = err.message;
+    credentials.hidden = true; // déjà connecté : seul le code est à corriger
+    form.email.required = false;
+    form.password.required = false;
     setButtonLoading(submitBtn, false);
   }
 }

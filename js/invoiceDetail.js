@@ -6,10 +6,10 @@ import { requireAuth } from "./auth.js";
 import { renderNav } from "./nav.js";
 import {
   escapeHtml, formatDate, formatDateTime, formatMoney, showToast, openModal, closeModal, invoiceStatusBadge,
-  PAYMENT_METHOD_LABELS, mapDbError, setButtonLoading, tableMessageRow, whatsappHref,
+  PAYMENT_METHOD_LABELS, mapDbError, setButtonLoading, tableMessageRow, whatsappHref, confirmDialog,
 } from "./utils.js";
 import {
-  generateAndDownloadReceipt, renderPrintableReceipt, receiptDataFromInvoice, establishmentFromProfile,
+  generateAndDownloadReceipt, renderPrintableReceipt, receiptDataFromInvoice, establishmentFromProfile, canShareReceipt, shareReceipt,
 } from "./receipt.js";
 
 const params = new URLSearchParams(window.location.search);
@@ -28,9 +28,13 @@ async function init() {
   renderNav(currentProfile, "invoices");
 
   await refresh();
+  if (!currentInvoice) return;
 
   document.getElementById("print-invoice-btn").addEventListener("click", () => window.print());
   document.getElementById("download-receipt-btn").addEventListener("click", downloadReceipt);
+  const shareBtn = document.getElementById("share-receipt-btn");
+  shareBtn.hidden = !canShareReceipt();
+  shareBtn.addEventListener("click", handleShareReceipt);
   document.getElementById("new-payment-btn").addEventListener("click", openPaymentModal);
   document.getElementById("close-payment-modal").addEventListener("click", () => closeModal("payment-modal"));
   document.getElementById("cancel-payment-form").addEventListener("click", () => closeModal("payment-modal"));
@@ -39,7 +43,7 @@ async function init() {
   });
   document.getElementById("payment-form").addEventListener("submit", handleAddPayment);
 
-  if (params.get("pay") === "1" && remainingAmount() > 0) openPaymentModal();
+  if (params.get("pay") === "1" && remainingAmount() > 0 && currentInvoice.orders?.status !== "cancelled") openPaymentModal();
 }
 
 async function refresh() {
@@ -137,7 +141,7 @@ async function loadPayments() {
       (p) => `
     <tr>
       <td data-label="Date">${formatDateTime(p.paid_at)}</td>
-      <td data-label="Montant"><strong>${formatMoney(p.amount)}</strong></td>
+      <td data-label="Montant" class="num"><strong>${formatMoney(p.amount)}</strong></td>
       <td data-label="Moyen">${escapeHtml(PAYMENT_METHOD_LABELS[p.payment_method] || p.payment_method)}</td>
       <td data-label="">${canDelete ? `<button class="btn btn-ghost btn-sm delete-payment-btn" data-id="${p.id}" type="button" title="Supprimer ce paiement (erreur de saisie)">Supprimer</button>` : ""}</td>
     </tr>`
@@ -165,6 +169,18 @@ async function downloadReceipt(e) {
   } catch (err) {
     showToast("Erreur lors de la génération du reçu.", "error");
     console.error(err);
+  } finally {
+    setButtonLoading(btn, false);
+  }
+}
+
+async function handleShareReceipt(e) {
+  const btn = e.currentTarget;
+  setButtonLoading(btn, true, "Préparation...");
+  try {
+    await shareReceipt(receiptData());
+  } catch (err) {
+    if (err?.name !== "AbortError") showToast("Le partage n'a pas abouti. Télécharge le reçu puis envoie-le.", "error");
   } finally {
     setButtonLoading(btn, false);
   }
@@ -222,7 +238,7 @@ async function handleAddPayment(e) {
 }
 
 async function deletePayment(paymentId) {
-  if (!confirm("Supprimer ce paiement ? Le solde de la facture sera recalculé.")) return;
+  if (!(await confirmDialog("Le solde de la facture sera recalculé. La suppression est conservée dans le journal d'activité.", { title: "Supprimer ce paiement ?", confirmLabel: "Supprimer", danger: true }))) return;
   const { error, count } = await supabase.from("payments").delete({ count: "exact" }).eq("id", paymentId);
   if (error || count === 0) {
     showToast(error ? mapDbError(error) : "Suppression impossible.", "error");
