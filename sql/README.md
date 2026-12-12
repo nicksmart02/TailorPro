@@ -21,6 +21,7 @@
 | 15 | `022_marketplace_and_client_roles.sql` | |
 | 16 | `023_hardening_and_saas_v3.sql` | Durcissement v3, rejouable sans risque |
 | 17 | `024_security_and_v4.sql` | **Correctifs de sécurité critiques, obligatoire pour le frontend v4**, rejouable sans risque |
+| 18 | `025_measurement_editing.sql` | Mesures modifiables, historique des changements, mesures figées à la remise. Rejouable |
 
 Les numéros 008, 009, 015 et 021 ont été appliqués directement en production
 lors de sessions antérieures ; leur contenu est intégré aux fichiers 007, 016_017
