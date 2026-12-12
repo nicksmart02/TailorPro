@@ -7,7 +7,7 @@ import { renderNav } from "./nav.js";
 import {
   escapeHtml, formatDate, formatDateTime, formatMoney, showToast, orderStatusBadge, isOrderLate,
   invoiceStatusBadge, measurementGarmentLabel, measurementKvHtml, mapDbError, openModal, closeModal,
-  setButtonLoading, ORDER_STATUS_LABELS, telHref, whatsappHref, confirmDialog,
+  setButtonLoading, ORDER_STATUS_LABELS, telHref, whatsappHref, confirmDialog, measurementOptionLabel, measurementDate,
 } from "./utils.js";
 import { icon } from "./icons.js";
 
@@ -45,9 +45,9 @@ async function loadOrder() {
     .from("orders")
     .select(`
       id, order_number, garment_description, fabric, quantity, unit_price, total_price,
-      status, due_date, delivered_at, created_at, created_by, catalog_item_id,
+      status, due_date, delivered_at, created_at, created_by, catalog_item_id, measurement_snapshot,
       clients ( id, full_name, phone ),
-      measurements ( id, garment_type, garment_label, field_meta, version, values ),
+      measurements ( id, garment_type, garment_label, field_meta, version, values, created_at, updated_at ),
       invoices ( id, invoice_number, status, amount_total, amount_paid )
     `)
     .eq("id", orderId)
@@ -93,13 +93,20 @@ function renderOrder() {
     ${o.delivered_at ? `<dt>Remise le</dt><dd>${formatDateTime(o.delivered_at)}</dd>` : ""}
   `;
 
-  const m = o.measurements;
+  // Commande remise : les mesures avec lesquelles l'habit a été fait (figées).
+  const frozen = o.measurement_snapshot;
+  const m = frozen || o.measurements;
   document.getElementById("order-measurement-info").innerHTML = m
     ? measurementKvHtml(m, garmentTypes)
     : `<div><dt>Mesure</dt><dd>—</dd></div>`;
   document.getElementById("order-measurement-title").textContent = m
-    ? `${measurementGarmentLabel(m, garmentTypes)}, version ${m.version}`
+    ? `${measurementGarmentLabel(m, garmentTypes)}, mesures du ${formatDate(measurementDate(m))}`
     : "Fiche de mesure";
+  const note = document.getElementById("order-measurement-note");
+  const changedSince = frozen && o.measurements?.updated_at && o.measurements.updated_at > (frozen.measured_at || "");
+  note.textContent = frozen
+    ? `Mesures figées à la remise de l'habit.${changedSince ? " La fiche du client a été modifiée depuis." : ""}`
+    : "Fiche actuelle du client : si tu la modifies, cette commande suit les nouvelles mesures jusqu'à la remise.";
 
   renderStatusActions();
   renderInvoiceSection();
@@ -240,13 +247,13 @@ async function openEditModal() {
   openModal("edit-modal");
   const { data: measurements } = await supabase
     .from("measurements")
-    .select("id, garment_type, garment_label, version, created_at")
+    .select("id, garment_type, garment_label, version, created_at, updated_at")
     .eq("client_id", o.clients.id)
     .order("version", { ascending: false });
   form.measurement_id.innerHTML = (measurements || [])
     .map(
       (m) =>
-        `<option value="${m.id}" ${m.id === o.measurements?.id ? "selected" : ""}>${escapeHtml(measurementGarmentLabel(m, garmentTypes))} — v${m.version} (${formatDate(m.created_at)})</option>`
+        `<option value="${m.id}" ${m.id === o.measurements?.id ? "selected" : ""}>${escapeHtml(measurementOptionLabel(m, garmentTypes))}</option>`
     )
     .join("");
 

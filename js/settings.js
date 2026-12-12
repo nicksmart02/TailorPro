@@ -300,6 +300,11 @@ const ACTIVITY = {
   order_price: (m) => `Commande ${m.number} : total modifié de ${formatMoney(m.from)} à ${formatMoney(m.to)}`,
   order_deleted: (m) => `Commande ${m.number} supprimée (${formatMoney(m.total)})`,
   payment_added: (m) => `Paiement de ${formatMoney(m.amount)} sur ${m.number} (${PAYMENT_METHOD_LABELS[m.method] || m.method})`,
+  measurement_updated: (m) =>
+    `Mesures de ${m.client} (${m.garment}) modifiées : ${(m.changes || [])
+      .slice(0, 2)
+      .map((c) => `${c.label} ${c.from ?? "—"} → ${c.to ?? "—"} ${c.unit || ""}`.trim())
+      .join(", ")}${(m.changes || []).length > 2 ? "…" : ""}`,
   payment_deleted: (m) => `Paiement de ${formatMoney(m.amount)} supprimé sur ${m.number}`,
 };
 
@@ -336,7 +341,7 @@ async function exportAllData(e) {
     };
     const [clients, measurements, orders, invoices, payments] = await Promise.all([
       load(() => supabase.from("clients").select("id, full_name, phone, email, address, notes, created_at").order("full_name").order("id")),
-      load(() => supabase.from("measurements").select("id, garment_type, garment_label, field_meta, values, version, created_at, clients(full_name)").order("created_at").order("id")),
+      load(() => supabase.from("measurements").select("id, garment_type, garment_label, field_meta, values, version, created_at, updated_at, clients(full_name)").order("created_at").order("id")),
       load(() => supabase.from("orders").select("id, order_number, garment_description, fabric, quantity, unit_price, total_price, status, due_date, created_at, clients(full_name)").order("created_at").order("id")),
       load(() => supabase.from("invoices").select("id, invoice_number, amount_total, amount_paid, status, issued_at, orders(order_number)").order("issued_at").order("id")),
       load(() => supabase.from("payments").select("id, amount, payment_method, paid_at, invoices(invoice_number)").order("paid_at").order("id")),
@@ -345,7 +350,7 @@ async function exportAllData(e) {
     const sheets = {
       Clients: clients.map((c) => ({ Nom: c.full_name, Téléphone: c.phone, Email: c.email || "", Adresse: c.address || "", Notes: c.notes || "", "Client depuis": formatDate(c.created_at) })),
       Mesures: measurements.flatMap((m) =>
-        measurementRows(m).map((r) => ({ Client: m.clients?.full_name || "", Vêtement: m.garment_label || m.garment_type, Version: m.version, Date: formatDate(m.created_at), Mesure: r.label, Valeur: r.value, Unité: r.unit }))
+        measurementRows(m).map((r) => ({ Client: m.clients?.full_name || "", Vêtement: m.garment_label || m.garment_type, "Prise le": formatDate(m.created_at), "Modifiée le": m.updated_at ? formatDate(m.updated_at) : "", Mesure: r.label, Valeur: r.value, Unité: r.unit }))
       ),
       Commandes: orders.map((o) => ({ "N°": o.order_number, Client: o.clients?.full_name || "", Article: o.garment_description, Tissu: o.fabric || "", Quantité: o.quantity, "Prix unitaire": Number(o.unit_price), Total: Number(o.total_price), Statut: ORDER_STATUS_LABELS[o.status], "Date de remise": formatDate(o.due_date), "Créée le": formatDate(o.created_at) })),
       Factures: invoices.map((i) => ({ "N°": i.invoice_number, Commande: i.orders?.order_number || "", "Émise le": formatDate(i.issued_at), Total: Number(i.amount_total), Payé: Number(i.amount_paid), Reste: Number(i.amount_total) - Number(i.amount_paid), Statut: INVOICE_STATUS_LABELS[i.status] })),

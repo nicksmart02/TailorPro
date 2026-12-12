@@ -154,6 +154,7 @@ const DB_ERROR_MESSAGES = {
   COMMANDE_ANNULEE: "Cette commande est annulée : aucun paiement ne peut être enregistré.",
   CLIENT_NON_MODIFIABLE: "Le client d'une commande ne peut pas être changé.",
   MESURE_INVALIDE: "La fiche de mesure choisie n'appartient pas à ce client.",
+  MESURE_VALEUR_INVALIDE: "Chaque mesure doit être un nombre compris entre 0 et 500.",
   ARTICLE_REQUIS: "Choisis un article du catalogue.",
   ARTICLE_INDISPONIBLE: "Cet article n'est plus disponible.",
   CLIENT_INTROUVABLE: "Client introuvable.",
@@ -291,6 +292,16 @@ export function measurementRows(m, garmentTypes = []) {
 
 function formatNumber(v) {
   return typeof v === "number" ? v.toLocaleString("fr-FR") : v;
+}
+
+/** Date de la dernière prise ou modification d'une fiche de mesure. */
+export function measurementDate(m) {
+  return m.updated_at || m.measured_at || m.created_at;
+}
+
+/** Libellé d'une fiche dans une liste de choix : « Chemise, mesures du 12/12/2026 ». */
+export function measurementOptionLabel(m, garmentTypes = []) {
+  return `${measurementGarmentLabel(m, garmentTypes)}, mesures du ${formatDate(measurementDate(m))}`;
 }
 
 /** HTML d'une fiche de mesure (à placer dans un <dl class="measure-grid">). */

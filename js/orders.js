@@ -7,7 +7,7 @@ import { renderNav } from "./nav.js";
 import {
   debounce, escapeHtml, formatDate, formatMoney, showToast, openModal, closeModal, orderStatusBadge,
   sanitizeSearchTerm, mapDbError, setButtonLoading, tableMessageRow, bindClickableRows, todayISO,
-  isOrderLate, measurementGarmentLabel, fetchAll, clientSearchFilter, nameCell, phoneDigits,
+  isOrderLate, measurementGarmentLabel, measurementOptionLabel, fetchAll, clientSearchFilter, nameCell, phoneDigits,
 } from "./utils.js";
 import { generateAndDownloadReceipt, establishmentFromProfile } from "./receipt.js";
 
@@ -208,7 +208,7 @@ async function selectClient(client, preselectMeasurementId = null) {
   const [{ data: measurements, error }, { data: types }] = await Promise.all([
     supabase
       .from("measurements")
-      .select("id, garment_type, garment_label, version, created_at")
+      .select("id, garment_type, garment_label, version, created_at, updated_at")
       .eq("client_id", client.id)
       .order("version", { ascending: false }),
     supabase.from("garment_types").select("key, label"),
@@ -224,7 +224,7 @@ async function selectClient(client, preselectMeasurementId = null) {
   measurementSelect.innerHTML = measurements
     .map(
       (m) =>
-        `<option value="${m.id}" ${m.id === preselectMeasurementId ? "selected" : ""}>${escapeHtml(measurementGarmentLabel(m, types || []))} — v${m.version} (${formatDate(m.created_at)})</option>`
+        `<option value="${m.id}" ${m.id === preselectMeasurementId ? "selected" : ""}>${escapeHtml(measurementOptionLabel(m, types || []))}</option>`
     )
     .join("");
 

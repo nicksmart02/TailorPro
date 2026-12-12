@@ -7,7 +7,7 @@ import { icon } from "./icons.js";
 import { renderNav, renderClientNav } from "./nav.js";
 import {
   escapeHtml, formatMoney, formatDate, showToast, openModal, closeModal, debounce, mapDbError, setButtonLoading,
-  todayISO, telHref, whatsappHref, measurementGarmentLabel,
+  todayISO, telHref, whatsappHref, measurementGarmentLabel, measurementOptionLabel,
 } from "./utils.js";
 
 let currentProfile = null;
@@ -183,7 +183,7 @@ async function openOrderModal(itemId) {
   measurementSelect.innerHTML = `<option value="">Chargement...</option>`;
   const { data: measurements } = await supabase
     .from("measurements")
-    .select("id, garment_type, garment_label, version, created_at")
+    .select("id, garment_type, garment_label, version, created_at, updated_at")
     .eq("client_id", clientRow.id)
     .order("version", { ascending: false });
 
@@ -193,7 +193,7 @@ async function openOrderModal(itemId) {
     submitBtn.disabled = true;
   } else {
     measurementSelect.innerHTML = measurements
-      .map((m) => `<option value="${m.id}">${escapeHtml(measurementGarmentLabel(m))} — v${m.version} (${formatDate(m.created_at)})</option>`)
+      .map((m) => `<option value="${m.id}">${escapeHtml(measurementOptionLabel(m))}</option>`)
       .join("");
     submitBtn.disabled = false;
   }

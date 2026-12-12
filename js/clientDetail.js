@@ -7,7 +7,7 @@ import { renderNav } from "./nav.js";
 import {
   escapeHtml, formatDate, formatDateTime, formatMoney, showToast, openModal, closeModal, orderStatusBadge,
   measurementGarmentLabel, measurementKvHtml, mapDbError, setButtonLoading, telHref, whatsappHref,
-  copyToClipboard, tableMessageRow, bindClickableRows, confirmDialog,
+  copyToClipboard, tableMessageRow, bindClickableRows, confirmDialog, measurementDate,
 } from "./utils.js";
 import { icon } from "./icons.js";
 
@@ -17,6 +17,8 @@ const clientId = params.get("id");
 let currentProfile = null;
 let currentClient = null;
 let garmentTypes = [];
+let measurements = [];
+let editingMeasurement = null; // fiche en cours de modification (null = nouvelle fiche)
 
 if (!clientId) window.location.href = "clients.html";
 else init();
@@ -38,11 +40,12 @@ async function init() {
   document.getElementById("edit-form").addEventListener("submit", handleSaveClient);
   document.getElementById("delete-client-btn").addEventListener("click", handleDeleteClient);
 
-  document.getElementById("new-measurement-btn").addEventListener("click", openMeasurementModal);
+  document.getElementById("new-measurement-btn").addEventListener("click", () => openMeasurementModal());
   document.getElementById("close-measurement-modal").addEventListener("click", () => closeModal("measurement-modal"));
   document.getElementById("cancel-measurement-form").addEventListener("click", () => closeModal("measurement-modal"));
   document.getElementById("garment_type").addEventListener("change", renderMeasurementFields);
-  document.getElementById("measurement-form").addEventListener("submit", handleCreateMeasurement);
+  document.getElementById("measurement-form").addEventListener("submit", handleSaveMeasurement);
+  document.getElementById("close-history-modal").addEventListener("click", () => closeModal("history-modal"));
 }
 
 // ---------------------------------------------------------------
@@ -278,35 +281,80 @@ async function loadGarmentTypes() {
     garmentTypes.map((g) => `<option value="${escapeHtml(g.key)}">${escapeHtml(g.label)}</option>`).join("");
 }
 
-function openMeasurementModal() {
-  document.getElementById("measurement-form").reset();
-  document.getElementById("measurement-fields").innerHTML = "";
+/**
+ * Ouvre la fiche en création (sans argument) ou en modification.
+ * En modification, le vêtement est figé et les valeurs actuelles sont pré-remplies.
+ */
+function openMeasurementModal(measurement = null) {
+  editingMeasurement = measurement;
+  const form = document.getElementById("measurement-form");
+  form.reset();
   document.getElementById("measurement-form-error").textContent = "";
-  document.getElementById("no-garment-types").style.display = garmentTypes.length ? "none" : "block";
+  document.getElementById("existing-measurement-hint").innerHTML = "";
+  document.getElementById("no-garment-types").style.display = garmentTypes.length || measurement ? "none" : "block";
+  document.getElementById("measurement-modal-title").textContent = measurement
+    ? `Modifier les mesures : ${measurementGarmentLabel(measurement, garmentTypes)}`
+    : "Nouvelle fiche de mesure";
+  document.getElementById("measurement-edit-hint").hidden = !measurement;
+  form.querySelector("button[type=submit]").textContent = measurement ? "Enregistrer les modifications" : "Enregistrer";
+
+  const select = form.garment_type;
+  if (measurement && !garmentTypes.some((g) => g.key === measurement.garment_type)) {
+    select.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(measurement.garment_type)}">${escapeHtml(measurementGarmentLabel(measurement))}</option>`);
+  }
+  select.value = measurement ? measurement.garment_type : "";
+  select.disabled = Boolean(measurement);
+  renderMeasurementFields();
   openModal("measurement-modal");
+  if (measurement) form.querySelector("#measurement-fields input")?.focus();
+}
+
+/** Champs de la fiche : ceux du type de vêtement, plus ceux déjà enregistrés sur la fiche modifiée. */
+function measurementFieldsFor(type) {
+  const fields = [...(garmentTypes.find((g) => g.key === type)?.fields || [])];
+  if (editingMeasurement) {
+    for (const [key, meta] of Object.entries(editingMeasurement.field_meta || {})) {
+      if (!fields.some((f) => f.key === key)) fields.push({ key, label: meta.label, unit: meta.unit });
+    }
+    for (const key of Object.keys(editingMeasurement.values || {})) {
+      if (!fields.some((f) => f.key === key)) fields.push({ key, label: key.replace(/_/g, " "), unit: "cm" });
+    }
+  }
+  return fields;
 }
 
 function renderMeasurementFields() {
   const type = document.getElementById("garment_type").value;
   const container = document.getElementById("measurement-fields");
-  const fields = garmentTypes.find((g) => g.key === type)?.fields || [];
+  const values = editingMeasurement?.values || {};
 
-  container.innerHTML = fields
+  container.innerHTML = measurementFieldsFor(type)
     .map(
       (f) => `
     <div class="form-group">
       <label for="mf_${escapeHtml(f.key)}">${escapeHtml(f.label)}${f.unit ? ` (${escapeHtml(f.unit)})` : ""}</label>
-      <input type="number" inputmode="decimal" step="0.1" min="0" max="500" id="mf_${escapeHtml(f.key)}" name="mf_${escapeHtml(f.key)}" required />
+      <input type="number" inputmode="decimal" step="0.1" min="0" max="500" id="mf_${escapeHtml(f.key)}" name="mf_${escapeHtml(f.key)}"
+        value="${values[f.key] ?? ""}" required />
     </div>`
     )
     .join("");
+
+  // Fiche déjà existante pour ce vêtement : proposer de la modifier plutôt que d'en créer une seconde.
+  const hint = document.getElementById("existing-measurement-hint");
+  const existing = !editingMeasurement && measurements.find((m) => m.garment_type === type);
+  hint.innerHTML = existing
+    ? `<div class="banner banner-info"><span>Ce client a déjà une fiche ${escapeHtml(measurementGarmentLabel(existing, garmentTypes))}
+        (mesures du ${formatDate(measurementDate(existing))}). S'il a changé, modifie-la plutôt.</span>
+        <button class="btn btn-primary btn-sm" type="button" id="edit-existing-btn">Modifier cette fiche</button></div>`
+    : "";
+  document.getElementById("edit-existing-btn")?.addEventListener("click", () => openMeasurementModal(existing));
 }
 
 async function loadMeasurements() {
   const container = document.getElementById("measurements-list");
   const { data, error } = await supabase
     .from("measurements")
-    .select("id, garment_type, garment_label, field_meta, values, version, created_at")
+    .select("id, garment_type, garment_label, field_meta, values, version, created_at, updated_at")
     .eq("client_id", clientId)
     .order("version", { ascending: false });
 
@@ -314,6 +362,7 @@ async function loadMeasurements() {
     container.innerHTML = `<p class="error-message">Erreur de chargement des mesures.</p>`;
     return;
   }
+  measurements = data;
   if (!data.length) {
     container.innerHTML = `<div class="empty-state">Aucune fiche de mesure. Prends les mesures du client pour pouvoir créer une commande.</div>`;
     return;
@@ -321,23 +370,67 @@ async function loadMeasurements() {
 
   container.innerHTML = data
     .map(
-      (m, index) => `
+      (m) => `
     <div class="card measurement-card">
       <div class="measurement-card-header">
-        <strong>${escapeHtml(measurementGarmentLabel(m, garmentTypes))} — version ${m.version}
-          ${index === 0 ? '<span class="badge badge-in_progress">Plus récente</span>' : ""}</strong>
-        <span class="text-muted text-sm">${formatDateTime(m.created_at)}</span>
+        <strong>${escapeHtml(measurementGarmentLabel(m, garmentTypes))}</strong>
+        <span class="text-muted text-sm">${
+          m.updated_at ? `Modifiée le ${formatDateTime(m.updated_at)} · prise le ${formatDate(m.created_at)}` : `Prise le ${formatDateTime(m.created_at)}`
+        }</span>
       </div>
       <dl class="measure-grid">${measurementKvHtml(m, garmentTypes)}</dl>
       <div class="button-row">
+        <button class="btn btn-primary btn-sm edit-measurement-btn" data-id="${m.id}" type="button">Modifier les mesures</button>
+        ${m.updated_at ? `<button class="btn btn-ghost btn-sm measurement-history-btn" data-id="${m.id}" type="button">Historique</button>` : ""}
         <a class="btn btn-secondary btn-sm" href="orders.html?new=1&client=${clientId}&measurement=${m.id}">Commander avec cette mesure</a>
       </div>
     </div>`
     )
     .join("");
+
+  container.querySelectorAll(".edit-measurement-btn").forEach((b) =>
+    b.addEventListener("click", () => openMeasurementModal(measurements.find((m) => m.id === b.dataset.id)))
+  );
+  container.querySelectorAll(".measurement-history-btn").forEach((b) =>
+    b.addEventListener("click", () => openMeasurementHistory(measurements.find((m) => m.id === b.dataset.id)))
+  );
 }
 
-async function handleCreateMeasurement(e) {
+/** Historique des modifications d'une fiche (journal d'activité). */
+async function openMeasurementHistory(m) {
+  const list = document.getElementById("history-list");
+  document.getElementById("history-modal-title").textContent = `Historique : ${measurementGarmentLabel(m, garmentTypes)}`;
+  list.innerHTML = `<p class="text-muted">Chargement...</p>`;
+  openModal("history-modal");
+
+  const { data, error } = await supabase
+    .from("audit_logs")
+    .select("created_at, metadata")
+    .eq("entity_id", m.id)
+    .eq("action", "measurement_updated")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error || !data.length) {
+    list.innerHTML = `<p class="text-muted">${error ? "Historique indisponible." : "Aucune modification enregistrée."}</p>`;
+    return;
+  }
+  const num = (v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString("fr-FR"));
+  list.innerHTML =
+    data
+      .map(
+        (h) => `
+      <div class="history-entry">
+        <div class="text-muted text-sm">${formatDateTime(h.created_at)}</div>
+        <ul>${(h.metadata?.changes || [])
+          .map((c) => `<li>${escapeHtml(c.label)} : <s>${num(c.from)}</s> → <strong>${num(c.to)}</strong> ${escapeHtml(c.unit || "")}</li>`)
+          .join("")}</ul>
+      </div>`
+      )
+      .join("") + `<p class="text-muted text-sm">Première prise de mesures le ${formatDateTime(m.created_at)}.</p>`;
+}
+
+async function handleSaveMeasurement(e) {
   e.preventDefault();
   const form = e.target;
   const errorEl = document.getElementById("measurement-form-error");
@@ -345,18 +438,22 @@ async function handleCreateMeasurement(e) {
 
   const type = form.garment_type.value;
   const garment = garmentTypes.find((g) => g.key === type);
-  if (!garment) {
+  if (!garment && !editingMeasurement) {
     errorEl.textContent = "Choisis un type de vêtement.";
     return;
   }
 
   const values = {};
   const fieldMeta = {};
-  for (const f of garment.fields) {
+  for (const f of measurementFieldsFor(type)) {
     const raw = form[`mf_${f.key}`]?.value;
     const num = parseFloat(String(raw).replace(",", "."));
     if (Number.isNaN(num)) {
       errorEl.textContent = `Valeur manquante : ${f.label}.`;
+      return;
+    }
+    if (num < 0 || num > 500) {
+      errorEl.textContent = `${f.label} : la valeur doit être comprise entre 0 et 500.`;
       return;
     }
     values[f.key] = num;
@@ -366,14 +463,23 @@ async function handleCreateMeasurement(e) {
   const submitBtn = form.querySelector("button[type=submit]");
   setButtonLoading(submitBtn, true);
 
-  const { error } = await supabase.from("measurements").insert({
-    client_id: clientId,
-    garment_type: type,
-    garment_label: garment.label,
-    field_meta: fieldMeta,
-    values,
-    taken_by: currentProfile.id,
-  });
+  let error;
+  let unchanged = false;
+  if (editingMeasurement) {
+    unchanged = Object.entries(values).every(([k, v]) => Number(editingMeasurement.values?.[k]) === v);
+    if (!unchanged) {
+      ({ error } = await supabase.from("measurements").update({ values, field_meta: fieldMeta }).eq("id", editingMeasurement.id));
+    }
+  } else {
+    ({ error } = await supabase.from("measurements").insert({
+      client_id: clientId,
+      garment_type: type,
+      garment_label: garment.label,
+      field_meta: fieldMeta,
+      values,
+      taken_by: currentProfile.id,
+    }));
+  }
 
   setButtonLoading(submitBtn, false);
 
@@ -384,7 +490,10 @@ async function handleCreateMeasurement(e) {
   }
 
   closeModal("measurement-modal");
-  showToast("Fiche de mesure enregistrée.", "success");
+  showToast(
+    editingMeasurement ? (unchanged ? "Aucune mesure n'a changé." : "Mesures mises à jour. L'ancienne version reste dans l'historique.") : "Fiche de mesure enregistrée.",
+    unchanged ? "info" : "success"
+  );
   await loadMeasurements();
 }
 

@@ -7,7 +7,7 @@ import { icon } from "./icons.js";
 import { renderClientNav } from "./nav.js";
 import {
   escapeHtml, formatDate, formatMoney, orderStatusBadge, invoiceStatusBadge, showToast, measurementKvHtml,
-  measurementGarmentLabel, setButtonLoading, telHref, whatsappHref, tableMessageRow, openModal, closeModal, mapDbError, phoneDigits,
+  measurementGarmentLabel, measurementDate, setButtonLoading, telHref, whatsappHref, tableMessageRow, openModal, closeModal, mapDbError, phoneDigits,
 } from "./utils.js";
 import { generateAndDownloadReceipt, receiptDataFromInvoice } from "./receipt.js";
 
@@ -282,7 +282,7 @@ async function loadMeasurements(clientId) {
   const container = document.getElementById(`measurements-${clientId}`);
   const { data, error } = await supabase
     .from("measurements")
-    .select("garment_type, garment_label, field_meta, values, version, created_at")
+    .select("garment_type, garment_label, field_meta, values, version, created_at, updated_at")
     .eq("client_id", clientId)
     .order("version", { ascending: false });
 
@@ -296,8 +296,8 @@ async function loadMeasurements(clientId) {
       (m) => `
     <div class="measurement-card">
       <div class="measurement-card-header">
-        <strong>${escapeHtml(measurementGarmentLabel(m))} — version ${m.version}</strong>
-        <span class="text-muted text-sm">${formatDate(m.created_at)}</span>
+        <strong>${escapeHtml(measurementGarmentLabel(m))}</strong>
+        <span class="text-muted text-sm">Mesures du ${formatDate(measurementDate(m))}</span>
       </div>
       <dl class="measure-grid">${measurementKvHtml(m)}</dl>
     </div>`
