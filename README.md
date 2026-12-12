@@ -14,7 +14,7 @@ portail client et marketplace multi-ateliers.
 
 | Espace | Ce qu'on y fait |
 |---|---|
-| **Couturier** | Tableau de bord (KPI, alertes de remise, commandes reçues en ligne, demandes d'accès clients), clients (recherche, fiche, modification, suppression), fiches de mesures versionnées, commandes (création avec acompte, modification, suppression, avancement par étapes, blocage « Facture non réglée »), factures (paiements, suppression d'un paiement erroné, reçu PNG, impression PDF, envoi WhatsApp), rapports (période, Excel, PDF, encaissements par moyen de paiement), types de vêtements, catalogue photo, paramètres de l'atelier, abonnement. |
+| **Couturier** | Tableau de bord (KPI, alertes de remise, commandes reçues en ligne, demandes d'accès clients), clients (recherche, fiche, modification, suppression), fiches de mesures modifiables avec historique, commandes (création avec acompte, modification, suppression, avancement par étapes, blocage « Facture non réglée »), factures (paiements, suppression d'un paiement erroné, reçu PNG, impression PDF, envoi WhatsApp), rapports (période, Excel, PDF, encaissements par moyen de paiement), types de vêtements, catalogue photo, paramètres de l'atelier, abonnement. |
 | **Client final** | Portail multi-ateliers : commandes, factures (reçu téléchargeable), mesures ; ajout d'un atelier par code d'invitation ou demande par téléphone ; commande à distance depuis la marketplace au prix du catalogue. |
 | **Propriétaire de la plateforme** | Administration : statistiques (ateliers, abonnés, essais, expirés, revenu mensuel récurrent), validation/refus des paiements Mobile Money, prolongation manuelle d'abonnement (+1 mois / +1 an), activation/désactivation des comptes. |
 
@@ -60,8 +60,8 @@ tailorflow/
 │   ├── receipt.js          # gabarit unique du reçu (PNG + PDF)
 │   └── <page>.js           # un module par page
 ├── sql/                    # migrations, à exécuter dans l'ordre (voir sql/README.md)
-├── tests/sql/run_tests.py  # 91 vérifications des règles SQL
-├── tests/e2e/              # serveur local, données fictives, 46 parcours navigateur
+├── tests/sql/run_tests.py  # 108 vérifications des règles SQL
+├── tests/e2e/              # serveur local, données fictives, 48 parcours navigateur
 └── vercel.json             # URLs propres + en-têtes de sécurité (CSP, HSTS...)
 ```
 
@@ -118,8 +118,8 @@ tailorflow/
 
 ## 6. Tests
 
-- **Règles de la base** : `tests/sql/run_tests.py`, 91 vérifications sur un PostgreSQL local.
-- **Interface** : `tests/e2e/test_e2e.py`, 46 parcours réels dans Chrome (bureau et mobile),
+- **Règles de la base** : `tests/sql/run_tests.py`, 108 vérifications sur un PostgreSQL local.
+- **Interface** : `tests/e2e/test_e2e.py`, 48 parcours réels dans Chrome (bureau et mobile),
   avec la politique de sécurité (CSP) de `vercel.json` active.
 - **Essayer sans compte** : `python -X utf8 tests/e2e/serveur_local.py --demo`, puis http://localhost:8787
   (données fictives ; mot de passe dans `tests/e2e/donnees_demo.py`).

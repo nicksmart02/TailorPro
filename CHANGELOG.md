@@ -1,5 +1,17 @@
 # Journal des changements
 
+## v4.1 : 12 décembre 2026
+
+### Mesures modifiables (migration 025)
+- Une fiche de mesures se **modifie** quand le client a grossi ou maigri, au lieu d'en créer une nouvelle.
+- **Historique** de chaque fiche : date, ancienne et nouvelle valeur de chaque mesure (journal d'activité).
+- **Mesures figées à la remise** : un habit livré garde les mesures avec lesquelles il a été fait.
+- Les commandes en cours suivent la fiche modifiée.
+- En création, l'application propose de modifier la fiche existante du même vêtement.
+- Contrôle en base : valeurs numériques entre 0 et 500, client et vêtement d'une fiche non modifiables,
+  modification réservée à l'atelier, avec abonnement actif.
+- Les numéros de version disparaissent de l'écran ; les fiches sont datées (« mesures du 12/12/2026 »).
+
 ## v4.0 : 30 novembre 2026
 
 ### Sécurité (migration 024)

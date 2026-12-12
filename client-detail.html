@@ -50,7 +50,7 @@
 
       <div class="section-header">
         <h2>Fiches de mesures</h2>
-        <button class="btn btn-primary" id="new-measurement-btn" type="button"><span data-icon="plus"></span> Nouvelle mesure</button>
+        <button class="btn btn-secondary" id="new-measurement-btn" type="button"><span data-icon="plus"></span> Nouvelle fiche</button>
       </div>
       <div id="measurements-list"></div>
 
@@ -116,11 +116,15 @@
         <p class="banner banner-info" id="no-garment-types" style="display:none;">
           <span>Aucun type de vêtement configuré. <a class="link-plain" href="garment-types.html">Crée tes types de vêtements</a>.</span>
         </p>
+        <p class="banner banner-info" id="measurement-edit-hint" hidden>
+          <span>Corrige les valeurs qui ont changé. Les anciennes restent dans l'historique de la fiche, et les habits déjà remis gardent leurs mesures.</span>
+        </p>
         <div class="form-group">
           <label for="garment_type">Type de vêtement *</label>
           <select id="garment_type" name="garment_type" required></select>
           <p class="field-hint">Il manque un type ? <a class="link-plain" href="garment-types.html">Gérer les types de vêtements</a></p>
         </div>
+        <div id="existing-measurement-hint"></div>
         <div id="measurement-fields" class="measurement-fields-grid"></div>
         <p class="error-message" id="measurement-form-error" role="alert"></p>
         <div class="modal-footer">
@@ -128,6 +132,17 @@
           <button type="submit" class="btn btn-primary">Enregistrer</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modale : historique d'une fiche de mesure -->
+  <div class="modal-backdrop" id="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="history-modal-title">Historique</h2>
+        <button class="modal-close" id="close-history-modal" type="button" aria-label="Fermer">&times;</button>
+      </div>
+      <div id="history-list"></div>
     </div>
   </div>
 

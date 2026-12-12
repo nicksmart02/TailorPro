@@ -12,6 +12,10 @@ Résultat attendu : `Success. No rows returned`. Le script est rejouable.
 
 > La migration 023 doit déjà être en place (c'est le cas de la production au 30/11/2026).
 
+## 2 bis. Appliquer la migration 025
+Toujours dans **SQL Editor** : coller tout `sql/025_measurement_editing.sql`, **Run**.
+Elle rend les fiches de mesures modifiables, avec historique. Rejouable.
+
 ## 3. Vérifier que la faille est fermée
 Cette requête doit renvoyer **0 ligne** :
 
